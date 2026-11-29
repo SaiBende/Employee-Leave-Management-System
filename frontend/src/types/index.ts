@@ -11,7 +11,6 @@ export interface User {
   companyName?: string | null
   companySlug?: string | null
   mustChangePassword?: boolean
-  token: string
 }
 
 export interface LoginRequest {
@@ -138,4 +137,42 @@ export interface ApiResponse<T = unknown> {
   success: boolean
   message: string
   data: T
+}
+
+export interface PageResponse<T> {
+  content: T[]
+  page: number
+  size: number
+  totalElements: number
+  totalPages: number
+}
+
+export interface AuditLog {
+  id: number
+  companyId: number | null
+  actorId: number | null
+  actorName: string | null
+  actorEmail: string | null
+  action: string
+  targetType: string | null
+  targetId: string | null
+  details: string | null
+  ipAddress: string | null
+  userAgent: string | null
+  createdAt: string
+}
+
+export interface ResetPasswordResult {
+  userId: number
+  name: string
+  email: string
+  temporaryPassword: string
+  mustChangePassword: boolean
+}
+
+export interface SuperAdmin {
+  id: number
+  name: string
+  email: string
+  createdAt: string
 }

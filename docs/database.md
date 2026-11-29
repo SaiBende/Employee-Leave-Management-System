@@ -2,9 +2,10 @@
 
 ## Overview
 
-PostgreSQL 16 database with six tables: `companies`, `departments`, `employees`,
-`leaves`, `leave_balances`, and `leave_comments`. Uses ENUM types for roles, leave
-statuses, and leave types.
+PostgreSQL 16 database with seven tables: `companies`, `departments`, `employees`,
+`leaves`, `leave_balances`, `leave_comments`, and `audit_logs`. Uses ENUM types for
+roles, leave statuses, and leave types. `audit_logs` intentionally has no foreign
+keys so security history survives user/company deletion.
 
 Every company-owned row is linked to a company through `company_id`. The only
 account without a company is the platform `SUPER_ADMIN`. Tenant scoping is enforced
@@ -92,8 +93,9 @@ A tenant. Created through public company signup or the platform console.
 | created_at | TIMESTAMP WITH TIME ZONE | NOT NULL, DEFAULT NOW() |
 | updated_at | TIMESTAMP WITH TIME ZONE | NOT NULL, DEFAULT NOW() |
 
-Suspending a company (`active = false`) blocks existing JWTs and new logins for all
-of its users immediately. The platform super admin is not a member of any company.
+Suspending a company (`active = false`) blocks existing sessions and new logins for
+all of its users immediately. The platform super admin is not a member of any
+company.
 
 ### departments
 
@@ -126,6 +128,7 @@ The self-reference models the manager hierarchy.
 | department_id | BIGINT | FK → departments.id; NULL for SUPER_ADMIN |
 | role | employee_role | NOT NULL, DEFAULT 'EMPLOYEE' |
 | must_change_password | BOOLEAN | NOT NULL, DEFAULT FALSE |
+| token_version | INTEGER | NOT NULL, DEFAULT 0 (bumped on credential/identity changes) |
 | manager_id | BIGINT | FK → employees.id (self-reference, SET NULL on delete) |
 | created_at | TIMESTAMP WITH TIME ZONE | NOT NULL, DEFAULT NOW() |
 | updated_at | TIMESTAMP WITH TIME ZONE | NOT NULL, DEFAULT NOW() |
@@ -138,6 +141,10 @@ rejects cross-company department ids, employee ids, and leave ids.
 - every manager/employee created by a company admin or manager
 
 Self-signup company admins choose their own password and start with the flag off.
+
+`token_version` is embedded in issued JWTs. Password changes/resets and email or
+role changes increment it, which immediately invalidates older sessions for that
+account.
 
 ### leaves
 
@@ -195,6 +202,30 @@ employee per leave type per year.
 
 New accounts receive ANNUAL 20, SICK 12, and PERSONAL 5 days for the current year.
 
+### audit_logs
+
+Append-only security history. Rows are written best-effort by
+`AuditService` and are never updated or deleted by the application. There are no
+foreign keys, so history survives user and company deletion.
+
+| Column | Type | Constraints |
+|--------|------|-------------|
+| id | BIGSERIAL | PRIMARY KEY |
+| company_id | BIGINT | NULL for platform/setup events |
+| actor_id | BIGINT | NULL for anonymous/failed attempts |
+| actor_name | VARCHAR(100) | NULLABLE |
+| actor_email | VARCHAR(150) | NULLABLE |
+| action | VARCHAR(60) | NOT NULL (e.g. `LOGIN_SUCCESS`, `PASSWORD_RESET`) |
+| target_type | VARCHAR(40) | NULLABLE (`USER`, `COMPANY`, `DEPARTMENT`, `PLATFORM`) |
+| target_id | VARCHAR(80) | NULLABLE |
+| details | VARCHAR(1000) | NULLABLE, human-readable summary |
+| ip_address | VARCHAR(45) | Client IP (IPv4 or IPv6) |
+| user_agent | VARCHAR(255) | Truncated browser user agent |
+| created_at | TIMESTAMP WITH TIME ZONE | NOT NULL, DEFAULT NOW() |
+
+Indexes: `(company_id, created_at)` for tenant-scoped queries and
+`(action, created_at)` for event-type filtering.
+
 ## ENUM Types
 
 ### employee_role
@@ -245,6 +276,8 @@ New accounts receive ANNUAL 20, SICK 12, and PERSONAL 5 days for the current yea
 - `idx_employees_company` — Tenant-scoped employee lists
 - `idx_employees_department` — Filter employees by department
 - `idx_employees_manager` — Find team members
+- `idx_audit_company_created` — Company-scoped audit history, newest first
+- `idx_audit_action_created` — Audit event-type queries
 - `idx_employees_role` — Filter by role
 - `idx_leaves_employee` — Find leaves by employee
 - `idx_leaves_status` — Filter by status

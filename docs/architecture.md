@@ -11,7 +11,7 @@ decoupled and communicate via REST APIs.
 ┌──────────────────┐     HTTP/JSON     ┌──────────────────┐     JDBC      ┌────────────┐
 │    React SPA     │ ────────────────> │  Spring Boot     │ ────────────> │ PostgreSQL │
 │  (Vite + TS)     │ <──────────────── │    Backend       │ <──────────── │  Database  │
-└──────────────────┘    Bearer JWT     └──────────────────┘               └────────────┘
+└──────────────────┘  httpOnly cookie  └──────────────────┘               └────────────┘
         │                                      │
     Port 5173                              Port 8080
     (dev proxy: /api)                      (CORS disabled)
@@ -29,7 +29,7 @@ decoupled and communicate via REST APIs.
 - Every company-owned row carries a `company_id`.
 - The platform super admin has no `company_id` and cannot call company endpoints.
 - Company admins/managers cannot read or mutate rows belonging to another company.
-- Suspending a company blocks existing JWTs immediately and rejects new logins.
+- Suspending a company blocks existing sessions immediately and rejects new logins.
 - Company selection is derived from the authenticated user, never from a client
   parameter, so there is no tenant header to spoof.
 
@@ -71,8 +71,8 @@ pages/         → Route-level components (one per route)
 components/    → Reusable UI primitives (Button, Card, Badge, Input, Select)
 components/    → Shared feature components (LeaveCommentThread, ApproverNote, StatCard)
 layouts/       → AppLayout (sidebar), AuthLayout (centered card)
-context/       → AuthContext (user state, JWT persistence, portal login)
-api/           → Fetch wrapper with automatic token injection
+context/       → AuthContext (user state, cookie session restore, portal login)
+api/           → Fetch wrapper with credentials + CSRF header handling
 hooks/         → TanStack Query hooks (leaves, employees, admin, platform)
 types/         → TypeScript interfaces matching backend DTOs
 lib/           → Portal metadata, role home paths, utilities
@@ -95,10 +95,13 @@ lib/           → Portal metadata, role home paths, utilities
 - `/register` redirects to `/signup` for backwards compatibility.
 
 ### State Management
-- Auth state managed via React Context (`AuthContext`)
-- JWT stored in localStorage, auto-injected in the Authorization header
-- Failed requests with 401 clear the session; 403 does not (it is a real permission
-  denial, not an expired token)
+- Auth state managed via React Context (`AuthContext`); the session itself lives in
+  an httpOnly cookie and is restored with `GET /api/auth/me`
+- No token is stored in `localStorage`; credentials left by older releases are removed
+- Mutating requests fetch a CSRF token from `/api/auth/csrf` and send it in
+  `X-XSRF-TOKEN`
+- Unexpected 401 responses clear the session; 403 is a real permission or CSRF
+  denial, not an expired session
 - Server state cached and invalidated with TanStack Query
 
 ## Backend Architecture
@@ -119,11 +122,13 @@ Service      → Business logic, tenant scoping, transaction management
                (AuthService, CompanyService, AdminService, ManagerService,
                 EmployeeService, LeaveService, LeaveBalanceService)
 Repository   → Data access via Spring Data JPA; company-scoped query methods
-Entity       → Company, Department, Employee, Leave, LeaveBalance, LeaveComment
+Entity       → Company, Department, Employee, Leave, LeaveBalance, LeaveComment,
+               AuditLog
 DTO          → Request/Response objects (CompanyResponse, SetupRequest,
                CompanySignupRequest, AuthResponse, LeaveResponse, ...)
-Security     → JWT filter (live DB role + company-active checks), authentication
-               provider, current user resolver
+Security     → JWT filter (cookie or Bearer; live DB role, company-active, and
+               token-version checks), CSRF, rate limiting, audit log, current user
+               resolver
 Config       → Security rules, OpenAPI config, web config, dev-only database seeder
 ```
 
@@ -133,16 +138,19 @@ Config       → Security rules, OpenAPI config, web config, dev-only database s
 2. Server authenticates via UserDetailsService (BCrypt)
 3. Server rejects a portal mismatch (403) and returns the correct portal path
 4. Suspended companies are rejected before a token is issued
-5. Server generates a JWT with userId, email, and role
-6. Client stores the token in localStorage
-7. Subsequent requests include Authorization: Bearer <token>
+5. Server generates a JWT with userId, email, role, companyId, and tokenVersion
+6. The browser receives it in an httpOnly `ems_session` cookie; the response also
+   carries a Bearer token for non-browser clients
+7. Mutating browser requests send `X-XSRF-TOKEN` from the double-submit cookie
 8. JwtAuthenticationFilter re-loads the user from the database on every request:
    - role changes take effect immediately
    - suspended companies are blocked immediately
    - deleted users lose access immediately
+   - a bumped token version invalidates older sessions
 9. SecurityConfig enforces route-level access:
-   - /api/auth/setup, /api/auth/signup-company, /api/auth/login → public
-   - /api/auth/** (except public endpoints) → authenticated
+   - /api/auth/setup, /api/auth/signup-company, /api/auth/login, /api/auth/csrf → public
+   - /api/auth/me and /api/auth/logout → public handlers that return 401/success
+   - /api/auth/change-password → authenticated
    - /api/platform/** → SUPER_ADMIN only
    - /api/admin/** → ADMIN only
    - /api/manager/** → ADMIN or MANAGER
@@ -151,6 +159,10 @@ Config       → Security rules, OpenAPI config, web config, dev-only database s
    - /api/leave-balances/** → ADMIN or MANAGER
    - everything else → authenticated
 ```
+
+Authentication endpoints are rate limited per IP and per account (see
+`docs/security.md`). Successful and failed security events are written to
+`audit_logs`; platform admins see all events and company admins see their own.
 
 > **Role assignment:** public company signup always creates an `ADMIN` for the new
 > company. After that, company admins create managers/employees and managers create
@@ -170,8 +182,9 @@ Config       → Security rules, OpenAPI config, web config, dev-only database s
 | Decision | Rationale |
 |----------|-----------|
 | Shared schema with `company_id` | Simple, migration-friendly tenancy for this scale |
-| JWT over sessions | Stateless, scales horizontally, no server-side session store |
-| Live role checks in the JWT filter | Role changes and suspensions take effect immediately |
+| JWT inside an httpOnly cookie | Keeps stateless verification while removing token access from JavaScript |
+| CSRF double-submit token | Protects cookie-authenticated browser requests without a server session store |
+| Live role and token-version checks | Role changes, suspensions, and password resets take effect immediately |
 | BCrypt for passwords | Industry standard, adaptive cost factor, built-in salt |
 | PostgreSQL | Robust, free, great relational support |
 | Vite over CRA | Faster dev server, better HMR, native ESM |
@@ -255,18 +268,20 @@ System comment "CANCELLED - cancelled by <name>" added to the thread
 ## Deployment Topology
 
 ```
-GitHub main push
+GitHub pull request / main push
     ↓
-GitHub Actions builds backend + frontend images (GHCR)
+GitHub Actions: backend tests + frontend build
     ↓
-EC2 ~/ems: docker compose pulls images
+main only: build and push backend + frontend images (GHCR)
     ↓
-Caddy terminates TLS:
+EC2 ~/ems: pre-deploy pg_dump backup → docker compose pull
+    ↓
+Caddy terminates TLS and adds security headers:
     https://ems.saibende.in      → frontend nginx, /api → backend
     https://api-ems.saibende.in  → backend
     ↓
 PostgreSQL 16 in the `ems_postgres_data` volume
 ```
 
-Any push to `main` auto-deploys production, so Phase 1 remains local until explicitly
-approved.
+Any push to `main` auto-deploys production. Phase 2 security hardening must be
+locally verified and explicitly approved before it is merged.

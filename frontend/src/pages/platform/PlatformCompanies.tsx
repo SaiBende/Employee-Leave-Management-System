@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import {
-  AlertCircle, Ban, Building2, CheckCircle2, Copy, Eye, EyeOff, Lock, Mail, Plus,
+  AlertCircle, Ban, Building2, CheckCircle2, Copy, Eye, EyeOff, KeyRound, Lock, Mail, Plus,
   Power, Search, User, Users, X,
 } from 'lucide-react'
 import {
@@ -11,8 +11,11 @@ import { Input } from '@/components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { toast } from 'sonner'
+import { api } from '@/api/client'
+import type { ApiResponse, ResetPasswordResult } from '@/types'
 
 interface Credentials {
+  kind: 'created' | 'reset'
   companyName: string
   adminEmail: string
   adminPassword: string
@@ -37,6 +40,7 @@ export default function PlatformCompanies() {
   const [form, setForm] = useState(emptyForm)
   const [error, setError] = useState('')
   const [credentials, setCredentials] = useState<Credentials | null>(null)
+  const [resettingId, setResettingId] = useState<number | null>(null)
 
   const filtered = companies.filter((company) => {
     const term = search.trim().toLowerCase()
@@ -60,6 +64,7 @@ export default function PlatformCompanies() {
     try {
       const res = await createCompany.mutateAsync(form)
       setCredentials({
+        kind: 'created',
         companyName: res.data.name,
         adminEmail: res.data.adminEmail ?? form.adminEmail,
         adminPassword: form.adminPassword,
@@ -81,6 +86,29 @@ export default function PlatformCompanies() {
       toast.success(`Company ${active ? 'suspended' : 'activated'}`)
     } catch (err) {
       toast.error(err instanceof Error ? err.message : `Failed to ${action} company`)
+    }
+  }
+
+  const handleResetPassword = async (id: number, name: string, email: string | null) => {
+    if (!confirm(`Reset the company admin password for ${name}? Their current sessions will be signed out.`)) {
+      return
+    }
+    setResettingId(id)
+    try {
+      const res = await api.post<ApiResponse<ResetPasswordResult>>(
+        `/platform/companies/${id}/reset-admin-password`,
+      )
+      setCredentials({
+        kind: 'reset',
+        companyName: name,
+        adminEmail: res.data.email ?? email ?? '',
+        adminPassword: res.data.temporaryPassword,
+      })
+      toast.success('Temporary password generated')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not reset the admin password')
+    } finally {
+      setResettingId(null)
     }
   }
 
@@ -126,10 +154,13 @@ export default function PlatformCompanies() {
                 </div>
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-emerald-900">
-                    {credentials.companyName} created
+                    {credentials.kind === 'created'
+                      ? `${credentials.companyName} created`
+                      : `Password reset for ${credentials.companyName}`}
                   </p>
                   <p className="text-xs text-emerald-700 mt-0.5">
                     Share these credentials securely. The temporary password is shown only now.
+                    Existing sessions for this account have been signed out.
                   </p>
                   <div className="mt-3 grid sm:grid-cols-2 gap-2 text-xs">
                     <div className="rounded-lg bg-white/70 border border-emerald-200 px-3 py-2">
@@ -160,7 +191,7 @@ export default function PlatformCompanies() {
       )}
 
       {showCreate && (
-        <Card className="border-0 shadow-md overflow-hidden">
+        <Card className="overflow-hidden">
           <div className="h-1 w-full bg-gradient-to-r from-slate-900 via-slate-700 to-slate-500" />
           <CardHeader>
             <CardTitle>Create a company</CardTitle>
@@ -266,7 +297,7 @@ export default function PlatformCompanies() {
         </Card>
       )}
 
-      <Card className="border-0 shadow-md overflow-hidden">
+      <Card className="overflow-hidden">
         <div className="h-1 w-full bg-gradient-to-r from-slate-900 via-slate-700 to-slate-500" />
         <CardHeader>
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -336,7 +367,18 @@ export default function PlatformCompanies() {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={resettingId === company.id || !company.adminEmail}
+                      onClick={() =>
+                        handleResetPassword(company.id, company.name, company.adminEmail)}
+                      title="Issue a temporary password for the company admin"
+                    >
+                      <KeyRound className="h-3.5 w-3.5 mr-1" />
+                      {resettingId === company.id ? 'Resetting...' : 'Reset password'}
+                    </Button>
                     <Button
                       size="sm"
                       variant="outline"

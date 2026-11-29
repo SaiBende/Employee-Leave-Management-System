@@ -51,7 +51,7 @@ export default function SetupPage() {
   if (setupStatus.isLoading) {
     return (
       <div className="flex justify-center py-16">
-        <div className="h-8 w-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin" />
+        <div className="h-8 w-8 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
       </div>
     )
   }
@@ -59,20 +59,20 @@ export default function SetupPage() {
   if (completed || setupStatus.data?.needsSetup === false) {
     return (
       <div className="max-w-md mx-auto">
-        <Card className="border-0 shadow-2xl shadow-primary/10 overflow-hidden">
-          <div className="h-1.5 w-full bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500" />
-          <CardHeader className="text-center pt-8 pb-6">
-            <div className="mx-auto mb-4 p-3 rounded-2xl bg-emerald-500 text-white shadow-lg w-fit">
+        <Card className="overflow-hidden shadow-[0_20px_60px_-24px_rgba(16,24,40,0.25)]">
+          <div className="h-1.5 w-full bg-gradient-to-r from-emerald-500 to-teal-500" />
+          <CardHeader className="text-center pt-8 pb-2 px-6 sm:px-8 space-y-2">
+            <div className="mx-auto mb-2 h-12 w-12 rounded-xl bg-emerald-500 text-white flex items-center justify-center">
               <CheckCircle2 className="h-6 w-6" />
             </div>
-            <CardTitle className="text-2xl font-bold">Platform setup complete</CardTitle>
+            <CardTitle className="text-2xl font-semibold tracking-tight">Platform setup complete</CardTitle>
             <CardDescription>
               The platform super admin already exists. Companies can sign up from the public page.
             </CardDescription>
           </CardHeader>
-          <CardContent className="pb-8 px-8 space-y-3">
+          <CardContent className="pb-8 px-6 sm:px-8 pt-6 space-y-3">
             <Button className="w-full" size="lg" onClick={() => navigate('/platform/login')}>
-              Go to platform login <ArrowRight className="h-4 w-4 ml-1" />
+              Go to platform login <ArrowRight className="h-4 w-4" />
             </Button>
             <Button variant="outline" className="w-full" onClick={() => navigate('/login')}>
               Back to all portals
@@ -85,27 +85,27 @@ export default function SetupPage() {
 
   return (
     <div className="max-w-md mx-auto">
-      <Card className="border-0 shadow-2xl shadow-primary/10 overflow-hidden">
-        <div className="h-1.5 w-full bg-gradient-to-r from-slate-900 via-slate-700 to-slate-500" />
-        <CardHeader className="text-center pt-8 pb-6">
-          <div className="mx-auto mb-4 p-3 rounded-2xl bg-slate-900 text-white shadow-lg w-fit">
+      <Card className="overflow-hidden shadow-[0_20px_60px_-24px_rgba(16,24,40,0.25)]">
+        <div className="h-1.5 w-full bg-gradient-to-r from-slate-800 to-slate-600" />
+        <CardHeader className="text-center pt-8 pb-2 px-6 sm:px-8 space-y-2">
+          <div className="mx-auto mb-2 h-12 w-12 rounded-xl bg-slate-800 text-white flex items-center justify-center">
             <Shield className="h-6 w-6" />
           </div>
-          <CardTitle className="text-2xl font-bold">Initialize the platform</CardTitle>
+          <CardTitle className="text-2xl font-semibold tracking-tight">Initialize the platform</CardTitle>
           <CardDescription className="text-sm">
             Create the one-time platform super admin account. This is not a company account.
           </CardDescription>
         </CardHeader>
-        <CardContent className="pb-8 px-6 sm:px-8">
-          <form onSubmit={handleSubmit} className="space-y-5">
+        <CardContent className="pb-8 px-6 sm:px-8 pt-6">
+          <form onSubmit={handleSubmit} className="space-y-4">
             {error && (
-              <div className="flex items-start gap-3 p-4 text-sm text-destructive bg-destructive/5 rounded-xl border border-destructive/20">
+              <div className="flex items-start gap-3 p-3.5 text-sm text-destructive bg-destructive/5 rounded-lg border border-destructive/15">
                 <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
                 <span>{error}</span>
               </div>
             )}
 
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <label className="text-sm font-medium text-foreground">Your Name</label>
               <div className="relative">
                 <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -120,7 +120,7 @@ export default function SetupPage() {
               </div>
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <label className="text-sm font-medium text-foreground">Email</label>
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -136,7 +136,7 @@ export default function SetupPage() {
               </div>
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <label className="text-sm font-medium text-foreground">Password</label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -153,7 +153,7 @@ export default function SetupPage() {
               </div>
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <label className="text-sm font-medium text-foreground">Confirm Password</label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -170,7 +170,7 @@ export default function SetupPage() {
               </div>
             </div>
 
-            <Button type="submit" size="lg" className="w-full" disabled={loading}>
+            <Button type="submit" size="lg" className="w-full mt-2" disabled={loading}>
               {loading ? (
                 <span className="flex items-center gap-2">
                   <span className="h-4 w-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
@@ -183,11 +183,10 @@ export default function SetupPage() {
           </form>
 
           <p className="text-center text-xs text-muted-foreground mt-5">
-            Company admins and employees are created separately. This account only manages the
-            platform.
+            Company admins and employees are created separately. This account only manages the platform.
           </p>
           <div className="text-center mt-3">
-            <Link to="/login" className="text-sm font-medium text-muted-foreground hover:text-foreground">
+            <Link to="/login" className="text-sm text-muted-foreground hover:text-foreground">
               Back to portals
             </Link>
           </div>

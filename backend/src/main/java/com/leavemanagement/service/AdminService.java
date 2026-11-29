@@ -104,10 +104,12 @@ public class AdminService {
     }
 
     @Transactional
-    public void deleteDepartment(Long id, Long companyId) {
+    public DepartmentResponse deleteDepartment(Long id, Long companyId) {
         Department department = departmentRepository.findByIdAndCompanyId(id, companyId)
             .orElseThrow(() -> new IllegalArgumentException("Department not found"));
+        DepartmentResponse response = DepartmentResponse.from(department);
         departmentRepository.delete(department);
+        return response;
     }
 
     private LeaveResponse toLeaveResponse(Leave leave) {

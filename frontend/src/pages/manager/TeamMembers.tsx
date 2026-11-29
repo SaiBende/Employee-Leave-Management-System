@@ -33,7 +33,7 @@ export default function TeamMembers() {
         </Link>
       </div>
 
-      <Card className="border-0 shadow-md overflow-hidden">
+      <Card className="overflow-hidden">
         <div className="h-1 w-full bg-gradient-to-r from-primary/40 via-primary/20 to-primary/15" />
         <CardHeader>
           <div className="flex items-center justify-between">
@@ -55,7 +55,7 @@ export default function TeamMembers() {
               {employees.map((emp) => (
                 <div key={emp.id} className="flex items-center justify-between p-4 rounded-xl bg-secondary/30 border border-border/50 hover:bg-secondary/50 transition-all group">
                   <div className="flex items-center gap-4">
-                    <div className="h-12 w-12 rounded-full bg-gradient-primary flex items-center justify-center text-primary-foreground font-semibold shadow-md">
+                    <div className="h-12 w-12 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-primary-foreground font-semibold shadow-md">
                       {emp.name?.charAt(0)?.toUpperCase()}
                     </div>
                     <div>

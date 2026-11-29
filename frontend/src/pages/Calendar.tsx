@@ -80,12 +80,12 @@ export default function Calendar() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
-        <Card className="border-0 shadow-md overflow-hidden">
+        <Card className="overflow-hidden">
           <div className="h-1 w-full bg-gradient-to-r from-primary/40 via-primary/20 to-primary/15" />
           <CardHeader>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-xl bg-gradient-primary shadow-md">
+                <div className="p-2.5 rounded-xl bg-primary/10 text-primary">
                   <CalendarDays className="h-5 w-5 text-primary-foreground" />
                 </div>
                 <CardTitle className="text-xl">{monthLabel}</CardTitle>
@@ -142,7 +142,7 @@ export default function Calendar() {
                       >
                         <span className={cn(
                           "text-sm font-medium",
-                          isToday ? "h-6 w-6 rounded-full bg-gradient-primary text-primary-foreground flex items-center justify-center" : "text-foreground"
+                          isToday ? "h-6 w-6 rounded-full bg-primary text-primary-foreground text-primary-foreground flex items-center justify-center" : "text-foreground"
                         )}>
                           {day.getDate()}
                         </span>
@@ -163,7 +163,7 @@ export default function Calendar() {
         </Card>
 
         <div className="space-y-4">
-          <Card className="border-0 shadow-md overflow-hidden">
+          <Card className="overflow-hidden">
             <div className="h-1 w-full bg-gradient-to-r from-green-500/40 via-amber-500/40 to-red-500/40" />
             <CardHeader>
               <CardTitle>Legend</CardTitle>
@@ -180,7 +180,7 @@ export default function Calendar() {
             </CardContent>
           </Card>
 
-          <Card className="border-0 shadow-md overflow-hidden">
+          <Card className="overflow-hidden">
             <div className="h-1 w-full bg-gradient-to-r from-cyan-500/40 via-purple-500/40 to-primary/40" />
             <CardHeader>
               <CardTitle className="flex items-center gap-2">

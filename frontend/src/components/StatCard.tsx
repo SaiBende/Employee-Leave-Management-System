@@ -7,27 +7,28 @@ interface StatCardProps {
   value: number | string
   icon: LucideIcon
   variant?: 'primary' | 'success' | 'warning' | 'danger'
+  description?: string
 }
 
 const variantStyles = {
-  primary: 'from-primary/20 to-primary/5 text-primary',
-  success: 'from-green-500/20 to-green-500/5 text-green-600',
-  warning: 'from-amber-500/20 to-amber-500/5 text-amber-600',
-  danger: 'from-red-500/20 to-red-500/5 text-red-600',
+  primary: 'bg-primary/10 text-primary',
+  success: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400',
+  warning: 'bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400',
+  danger: 'bg-red-50 text-red-600 dark:bg-red-950/40 dark:text-red-400',
 }
 
-export function StatCard({ title, value, icon: Icon, variant = 'primary' }: StatCardProps) {
+export function StatCard({ title, value, icon: Icon, variant = 'primary', description }: StatCardProps) {
   return (
-    <Card className="overflow-hidden border-0 shadow-md">
-      <div className="h-1 w-full bg-gradient-to-r from-primary/40 to-primary/10" />
+    <Card className="overflow-hidden">
       <CardContent className="p-5">
-        <div className="flex items-center justify-between">
-          <div className="space-y-1">
-            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">{title}</p>
-            <p className="text-2xl font-bold text-foreground">{value}</p>
+        <div className="flex items-start justify-between gap-4">
+          <div className="space-y-1 min-w-0">
+            <p className="text-sm font-medium text-muted-foreground">{title}</p>
+            <p className="text-2xl font-semibold tracking-tight text-foreground tabular-nums">{value}</p>
+            {description && <p className="text-xs text-muted-foreground">{description}</p>}
           </div>
           <div className={cn(
-            "p-3 rounded-xl bg-gradient-to-br shadow-sm",
+            "h-10 w-10 rounded-lg flex items-center justify-center shrink-0",
             variantStyles[variant]
           )}>
             <Icon className="h-5 w-5" />

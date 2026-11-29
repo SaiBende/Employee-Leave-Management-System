@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ArrowRight, Shield, Sparkles } from 'lucide-react'
+import { ArrowRight, Building2, Shield, Sparkles } from 'lucide-react'
 import { portals } from '@/lib/portals'
 import { useSetupStatus } from '@/hooks/use-setup-status'
 import { Card, CardContent } from '@/components/ui/card'
@@ -10,23 +10,22 @@ export default function PortalChooserPage() {
   const needsSetup = data?.needsSetup === true
 
   return (
-    <div className="max-w-3xl mx-auto">
-      <div className="text-center mb-8">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-xs font-medium text-primary mb-4">
+    <div className="max-w-4xl mx-auto">
+      <div className="text-center mb-10">
+        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/15 text-xs font-medium text-primary mb-4">
           <Sparkles className="h-3.5 w-3.5" />
-          Choose your workspace
+          Secure workspace access
         </div>
-        <h1 className="text-3xl font-bold text-foreground tracking-tight">One platform. Four portals.</h1>
-        <p className="text-sm text-muted-foreground mt-2 max-w-xl mx-auto">
-          Sign in through the portal that matches your role. Each company is fully isolated,
-          with a separate platform console for the platform owner.
+        <h1 className="text-3xl sm:text-4xl font-semibold text-foreground tracking-tight">Sign in to your portal</h1>
+        <p className="text-sm sm:text-base text-muted-foreground mt-3 max-w-2xl mx-auto">
+          Choose the portal that matches your role. Each company workspace is isolated, with dedicated access for platform administration.
         </p>
       </div>
 
       {!isLoading && needsSetup && (
         <Link
           to="/setup"
-          className="mb-5 flex items-center gap-3 p-4 rounded-xl border border-amber-300/60 bg-amber-50 text-amber-900 hover:bg-amber-100 transition-colors"
+          className="mb-5 flex items-center gap-3 p-4 rounded-xl border border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100/70 transition-colors"
         >
           <div className="h-10 w-10 rounded-lg bg-amber-500 text-white flex items-center justify-center shrink-0">
             <Shield className="h-5 w-5" />
@@ -44,24 +43,24 @@ export default function PortalChooserPage() {
           const Icon = portal.icon
           return (
             <Link key={portal.id} to={portal.path} className="group">
-              <Card className="h-full border border-border/60 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 overflow-hidden">
-                <div className={cn('h-1 w-full bg-gradient-to-r', portal.accent)} />
-                <CardContent className="p-5 flex items-start gap-4">
-                  <div className={cn('h-11 w-11 rounded-xl text-white flex items-center justify-center shadow-md shrink-0', portal.iconBg)}>
-                    <Icon className="h-5 w-5" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-bold text-foreground flex items-center gap-2">
-                      {portal.title}
-                      <span className={cn('text-[10px] font-semibold uppercase tracking-wider rounded-full px-2 py-0.5', portal.badge)}>
+              <Card className="h-full hover-lift hover:border-primary/30 transition-all">
+                <CardContent className="p-6">
+                  <div className="flex items-start gap-4">
+                    <div className={cn('h-11 w-11 rounded-lg flex items-center justify-center shrink-0 text-white', portal.iconBg)}>
+                      <Icon className="h-5 w-5" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="font-semibold text-foreground">{portal.title}</p>
+                        <ArrowRight className="h-4 w-4 text-muted-foreground group-hover:text-primary group-hover:translate-x-0.5 transition-all" />
+                      </div>
+                      <p className={cn('inline-flex mt-1.5 text-[11px] font-medium px-2 py-0.5 rounded-md border', portal.badge)}>
                         {portal.subtitle}
-                      </span>
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-1.5 leading-relaxed">{portal.description}</p>
-                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary mt-3">
-                      Open portal
-                      <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-                    </span>
+                      </p>
+                      <p className="text-sm text-muted-foreground mt-3 leading-relaxed">
+                        {portal.description}
+                      </p>
+                    </div>
                   </div>
                 </CardContent>
               </Card>
@@ -70,16 +69,27 @@ export default function PortalChooserPage() {
         })}
       </div>
 
-      <div className="text-center mt-7 space-y-2">
-        <p className="text-sm text-muted-foreground">
-          New company?{' '}
-          <Link to="/signup" className="text-primary font-semibold hover:text-primary/80 transition-colors">
-            Create a company account
+      <div className="mt-8 p-5 rounded-xl border border-border bg-card flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+            {needsSetup ? <Shield className="h-5 w-5 text-primary" /> : <Building2 className="h-5 w-5 text-primary" />}
+          </div>
+          <div>
+            <p className="text-sm font-semibold text-foreground">{needsSetup ? 'Platform setup required' : 'New to LeaveFlow?'}</p>
+            <p className="text-sm text-muted-foreground mt-0.5">
+              {isLoading
+                ? 'Checking platform setup status...'
+                : needsSetup
+                  ? 'Initialize the platform before companies can sign up.'
+                  : 'Create your company workspace and first admin account.'}
+            </p>
+          </div>
+        </div>
+        {!isLoading && (
+          <Link to={needsSetup ? '/setup' : '/signup'} className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:text-primary/80">
+            {needsSetup ? 'Initialize platform' : 'Create company'} <ArrowRight className="h-4 w-4" />
           </Link>
-        </p>
-        <p className="text-xs text-muted-foreground">
-          Employees and managers receive credentials from their company administrator.
-        </p>
+        )}
       </div>
     </div>
   )

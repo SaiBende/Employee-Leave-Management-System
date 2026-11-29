@@ -9,6 +9,7 @@ import com.leavemanagement.repository.CompanyRepository;
 import com.leavemanagement.repository.DepartmentRepository;
 import com.leavemanagement.repository.EmployeeRepository;
 import com.leavemanagement.repository.LeaveRepository;
+import com.leavemanagement.security.PasswordGenerator;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -156,6 +157,67 @@ public class CompanyService {
             .activeCompanies(companyRepository.countByActiveTrue())
             .totalEmployees(employeeRepository.countByRoleNot(Role.SUPER_ADMIN))
             .totalLeaves(leaveRepository.count())
+            .build();
+    }
+
+    @Transactional(readOnly = true)
+    public List<SuperAdminResponse> getSuperAdmins() {
+        return employeeRepository.findByRole(Role.SUPER_ADMIN).stream()
+            .sorted(java.util.Comparator.comparing(Employee::getName))
+            .map(admin -> SuperAdminResponse.builder()
+                .id(admin.getId())
+                .name(admin.getName())
+                .email(admin.getEmail())
+                .createdAt(admin.getCreatedAt())
+                .build())
+            .toList();
+    }
+
+    @Transactional
+    public SuperAdminResponse createSuperAdmin(CreateSuperAdminRequest request) {
+        String email = normalizeEmail(request.getEmail());
+        if (employeeRepository.existsByEmail(email)) {
+            throw new IllegalArgumentException("Email already registered");
+        }
+
+        Employee admin = employeeRepository.save(Employee.builder()
+            .name(request.getName().trim())
+            .email(email)
+            .password(passwordEncoder.encode(request.getPassword()))
+            .role(Role.SUPER_ADMIN)
+            .company(null)
+            .department(null)
+            .mustChangePassword(true)
+            .build());
+
+        return SuperAdminResponse.builder()
+            .id(admin.getId())
+            .name(admin.getName())
+            .email(admin.getEmail())
+            .createdAt(admin.getCreatedAt())
+            .build();
+    }
+
+    @Transactional
+    public ResetPasswordResponse resetCompanyAdminPassword(Long companyId) {
+        Company company = companyRepository.findById(companyId)
+            .orElseThrow(() -> new IllegalArgumentException("Company not found"));
+        Employee admin = employeeRepository
+            .findFirstByCompanyIdAndRole(companyId, Role.ADMIN)
+            .orElseThrow(() -> new IllegalStateException("Company has no admin account"));
+
+        String temporaryPassword = PasswordGenerator.temporaryPassword();
+        admin.setPassword(passwordEncoder.encode(temporaryPassword));
+        admin.setMustChangePassword(true);
+        admin.bumpTokenVersion();
+        employeeRepository.save(admin);
+
+        return ResetPasswordResponse.builder()
+            .userId(admin.getId())
+            .name(admin.getName())
+            .email(admin.getEmail())
+            .temporaryPassword(temporaryPassword)
+            .mustChangePassword(true)
             .build();
     }
 

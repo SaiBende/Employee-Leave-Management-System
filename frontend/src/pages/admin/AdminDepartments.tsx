@@ -68,7 +68,7 @@ export default function AdminDepartments() {
         </Button>
       </div>
 
-      <Card className="border-0 shadow-md overflow-hidden">
+      <Card className="overflow-hidden">
         <div className="h-1 w-full bg-gradient-to-r from-amber-400/40 via-orange-500/40 to-red-500/40" />
         <CardHeader>
           <div className="flex items-center justify-between">

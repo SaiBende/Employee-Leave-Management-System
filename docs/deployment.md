@@ -14,10 +14,11 @@ Internet :80 / :443
                                                                   ems-postgres
 ```
 
-- Frontend and backend images are built by GitHub Actions on every push to `main`
-  and pushed to GitHub Container Registry (GHCR).
-- The deploy job connects to EC2 over SSH, refreshes `~/ems/.env`, pulls the new
-  images and recreates the containers.
+- Pull requests and pushes run backend tests plus a frontend type-check/build.
+- On `main`, frontend and backend images are built and pushed to GitHub Container
+  Registry (GHCR).
+- The deploy job connects to EC2 over SSH, takes a pre-deploy PostgreSQL backup,
+  refreshes `~/ems/.env`, pulls the new images, and recreates the containers.
 - PostgreSQL data lives in the named Docker volume `ems_postgres_data` and is
   never touched by deploys.
 - Caddy terminates TLS on ports 80/443 and obtains free Let's Encrypt
@@ -28,14 +29,23 @@ Internet :80 / :443
 
 `.github/workflows/deploy.yml`:
 
-1. **build** – builds `backend/Dockerfile` and `frontend/Dockerfile`, pushes
-   `:latest` and `:<git-sha>` tags to GHCR.
-2. **deploy** – uploads `deploy/docker-compose.yml` and `deploy/Caddyfile`, writes
-   `~/ems/.env`, logs in to GHCR with the short-lived `GITHUB_TOKEN`, runs
-   `docker compose pull` and `docker compose up -d --wait`, reloads Caddy so
-   Caddyfile changes take effect, then verifies both HTTPS endpoints.
+1. **test** – runs `./mvnw test` (rate limiting, cookie flags, JWT/token-version,
+   client-IP, and password-generator tests) and `npm run build`.
+2. **build** – builds `backend/Dockerfile` and `frontend/Dockerfile`, pushes
+   `:latest` and `:<git-sha>` tags to GHCR. Pull requests only build; they do not
+   push or deploy.
+3. **deploy** (main only) – uploads `deploy/docker-compose.yml`,
+   `deploy/Caddyfile`, `deploy/backup.sh`, and `deploy/recover-admin.sh`, writes
+   `~/ems/.env`, runs `deploy/backup.sh predeploy`, logs in to GHCR with the
+   short-lived `GITHUB_TOKEN`, runs `docker compose pull` and
+   `docker compose up -d --wait`, reloads Caddy, then verifies HTTPS health,
+   HSTS, CSP, and the CSRF endpoint.
 
-Runs are queued (not cancelled) so a deploy is never interrupted halfway.
+Runs for the same ref are queued (not cancelled) so a deploy is never
+interrupted halfway; PR runs can be cancelled by newer commits.
+
+See [security.md](security.md) for the session model, rate limits, audit log,
+backup/restore, and account-recovery runbooks.
 
 ## Required GitHub repository secrets
 
@@ -46,6 +56,10 @@ Runs are queued (not cancelled) so a deploy is never interrupted halfway.
 | `EC2_SSH_KEY` | Private key contents (`.pem`) |
 | `POSTGRES_PASSWORD` | Database password used by Postgres and the backend |
 | `JWT_SECRET` | JWT signing key (32+ random bytes) |
+
+The backend also accepts optional security tuning variables (rate limits, CSRF
+cookie `Secure`, API docs) documented in [security.md](security.md). Production
+sets `CSRF_COOKIE_SECURE=true` and leaves API docs disabled by default.
 
 The repository's **Settings → Actions → General → Workflow permissions** must
 allow read and write (the build job needs `packages: write`).
@@ -123,13 +137,26 @@ To find previous SHAs: `git log --oneline` locally, or the Actions run list.
 
 ### Database backup / restore
 
-```bash
-# backup
-docker exec ems-postgres pg_dump -U admin -d leave_management > ~/leave_management.sql
+Every deploy creates a `predeploy-*` dump automatically. For scheduled backups
+and restore steps, see [security.md](security.md#backups). The short version:
 
-# restore
-cat ~/leave_management.sql | docker exec -i ems-postgres psql -U admin -d leave_management
+```bash
+cd ~/ems
+./backup.sh scheduled
+gunzip -c ~/ems-backups/scheduled-YYYYMMDD-HHMMSS.sql.gz \
+  | docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 ```
+
+Keep off-instance copies; a dump on the same EC2 disk does not survive a lost
+volume or instance.
+
+### Account recovery
+
+- Platform admins can reset a company admin password from **Companies**.
+- Company admins can reset employee passwords from **All Employees**.
+- Maintain at least two super admins at **Platform Admins**.
+- For a total lockout, run `~/ems/recover-admin.sh` (see
+  [security.md](security.md#account-recovery)).
 
 ### First platform owner and companies
 
@@ -172,7 +199,9 @@ platform has been verified.
 | `https://ems.saibende.in` | Web app |
 | `https://ems.saibende.in/api/health` | Health check |
 | `https://api-ems.saibende.in/api/health` | API health check |
-| `https://api-ems.saibende.in/swagger-ui/index.html` | Swagger UI |
+
+Swagger/OpenAPI is disabled in production and is not proxied by Caddy. Enable it
+only locally with `API_DOCS_ENABLED=true`.
 
 ## Notes
 

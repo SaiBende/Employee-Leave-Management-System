@@ -1,13 +1,13 @@
 import { createContext, useContext, useState, useEffect, type ReactNode } from 'react'
-import type { User, LoginRequest } from '@/types'
-import { api } from '@/api/client'
+import type { ApiResponse, User, LoginRequest } from '@/types'
+import { api, resetCsrfToken } from '@/api/client'
 
 interface AuthContextType {
   user: User | null
   login: (data: LoginRequest) => Promise<User>
   establishSession: (user: User) => void
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>
-  logout: () => void
+  logout: () => Promise<void>
   isLoading: boolean
 }
 
@@ -18,44 +18,60 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
-    const token = localStorage.getItem('token')
-    const stored = localStorage.getItem('user')
-    if (token && stored) {
-      try {
-        setUser(JSON.parse(stored) as User)
-      } catch {
-        localStorage.removeItem('token')
-        localStorage.removeItem('user')
-      }
+    // Remove credentials stored by older releases. The session now lives in
+    // an httpOnly cookie and cannot be read by JavaScript.
+    localStorage.removeItem('token')
+    localStorage.removeItem('user')
+
+    let cancelled = false
+    const handleExpired = () => setUser(null)
+
+    api
+      .get<ApiResponse<User>>('/auth/me')
+      .then((res) => {
+        if (!cancelled) setUser(res.data)
+      })
+      .catch(() => {
+        if (!cancelled) setUser(null)
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false)
+      })
+
+    window.addEventListener('auth:expired', handleExpired)
+    return () => {
+      cancelled = true
+      window.removeEventListener('auth:expired', handleExpired)
     }
-    setIsLoading(false)
   }, [])
 
   const establishSession = (userData: User) => {
-    localStorage.setItem('token', userData.token)
-    localStorage.setItem('user', JSON.stringify(userData))
     setUser(userData)
   }
 
   const login = async (data: LoginRequest) => {
-    const res = await api.post<{ success: boolean; data: User }>('/auth/login', data)
+    const res = await api.post<ApiResponse<User>>('/auth/login', data)
     establishSession(res.data)
     return res.data
   }
 
   const changePassword = async (currentPassword: string, newPassword: string) => {
-    await api.post('/auth/change-password', { currentPassword, newPassword })
-    if (user) {
-      const updated = { ...user, mustChangePassword: false }
-      localStorage.setItem('user', JSON.stringify(updated))
-      setUser(updated)
-    }
+    const res = await api.post<ApiResponse<User>>('/auth/change-password', {
+      currentPassword,
+      newPassword,
+    })
+    establishSession(res.data)
   }
 
-  const logout = () => {
-    localStorage.removeItem('token')
-    localStorage.removeItem('user')
-    setUser(null)
+  const logout = async () => {
+    try {
+      await api.post('/auth/logout')
+    } catch {
+      // The cookie may already be invalid; clearing local state is enough.
+    } finally {
+      resetCsrfToken()
+      setUser(null)
+    }
   }
 
   return (

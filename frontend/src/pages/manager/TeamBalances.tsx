@@ -60,7 +60,7 @@ export default function TeamBalances() {
       </div>
 
       {Object.keys(grouped).length === 0 ? (
-        <Card className="border-0 shadow-md">
+        <Card className="">
           <CardContent className="py-12">
             <div className="text-center">
               <Coins className="h-12 w-12 text-muted-foreground/30 mx-auto mb-3" />
@@ -73,12 +73,12 @@ export default function TeamBalances() {
           {Object.entries(grouped).map(([empKey, empBalances]) => {
             const isExpanded = expandedEmployee === empBalances[0].employeeId
             return (
-              <Card key={empKey} className="border-0 shadow-md overflow-hidden">
+              <Card key={empKey} className="overflow-hidden">
                 <div className="h-1 w-full bg-gradient-to-r from-emerald-400/40 via-teal-500/40 to-cyan-500/40" />
                 <CardHeader>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <div className="h-10 w-10 rounded-full bg-gradient-primary flex items-center justify-center text-primary-foreground font-semibold shadow-md">
+                      <div className="h-10 w-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-primary-foreground font-semibold shadow-md">
                         {empBalances[0].employeeName?.charAt(0)?.toUpperCase()}
                       </div>
                       <div>

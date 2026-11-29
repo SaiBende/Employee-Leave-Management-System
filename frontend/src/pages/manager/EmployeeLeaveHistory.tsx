@@ -39,7 +39,7 @@ export default function EmployeeLeaveHistory() {
         </div>
       </div>
 
-      <Card className="border-0 shadow-md overflow-hidden">
+      <Card className="overflow-hidden">
         <div className="h-1 w-full bg-gradient-to-r from-primary/40 via-primary/20 to-primary/15" />
         <CardHeader>
           <div className="flex items-center justify-between">

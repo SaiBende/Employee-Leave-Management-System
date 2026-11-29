@@ -31,6 +31,8 @@ import AdminDepartments from '@/pages/admin/AdminDepartments'
 import AdminAddEmployee from '@/pages/admin/AdminAddEmployee'
 import PlatformDashboard from '@/pages/platform/PlatformDashboard'
 import PlatformCompanies from '@/pages/platform/PlatformCompanies'
+import PlatformAdmins from '@/pages/platform/PlatformAdmins'
+import AuditLogs from '@/pages/security/AuditLogs'
 import NotFound from '@/pages/NotFound'
 
 type Role = 'SUPER_ADMIN' | 'ADMIN' | 'MANAGER' | 'EMPLOYEE'
@@ -141,6 +143,7 @@ export default function App() {
             <Route path="/admin/employees" element={<AdminEmployees />} />
             <Route path="/admin/departments" element={<AdminDepartments />} />
             <Route path="/admin/employees/add" element={<AdminAddEmployee />} />
+            <Route path="/admin/audit-logs" element={<AuditLogs />} />
           </Route>
 
           <Route
@@ -152,6 +155,8 @@ export default function App() {
           >
             <Route path="/platform/dashboard" element={<PlatformDashboard />} />
             <Route path="/platform/companies" element={<PlatformCompanies />} />
+            <Route path="/platform/admins" element={<PlatformAdmins />} />
+            <Route path="/platform/audit-logs" element={<AuditLogs />} />
           </Route>
 
           <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />

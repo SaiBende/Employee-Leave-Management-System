@@ -54,7 +54,7 @@ export default function PendingApprovals() {
         <p className="text-sm text-muted-foreground mt-1">Review and respond to leave requests from your team</p>
       </div>
 
-      <Card className="border-0 shadow-md overflow-hidden">
+      <Card className="overflow-hidden">
         <div className="h-1 w-full bg-gradient-to-r from-amber-500/40 via-orange-500/40 to-red-500/40" />
         <CardHeader>
           <div className="flex items-center justify-between">
@@ -78,7 +78,7 @@ export default function PendingApprovals() {
                 <div key={leave.id} className="p-5 rounded-xl border border-border/50 bg-secondary/20 space-y-4 hover:border-primary/20 transition-colors">
                   <div className="flex items-start justify-between">
                     <div className="flex items-center gap-3">
-                      <div className="h-10 w-10 rounded-full bg-gradient-primary flex items-center justify-center text-primary-foreground font-semibold text-sm shadow-sm">
+                      <div className="h-10 w-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-primary-foreground font-semibold text-sm shadow-sm">
                         {leave.employeeName?.charAt(0)?.toUpperCase()}
                       </div>
                       <div>

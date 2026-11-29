@@ -68,38 +68,43 @@ export default function PortalLoginPage({ portal }: Props) {
 
   return (
     <div className="max-w-md mx-auto">
-      <Card className="border-0 shadow-2xl shadow-primary/10 overflow-hidden">
+      <Card className="overflow-hidden shadow-[0_20px_60px_-24px_rgba(16,24,40,0.25)]">
         <div className={cn('h-1.5 w-full bg-gradient-to-r', config.accent)} />
-        <CardHeader className="text-center pt-8 pb-6">
-          <div className={cn('mx-auto mb-4 p-3 rounded-2xl text-white shadow-lg w-fit', config.iconBg)}>
+        <CardHeader className="text-center pt-8 pb-2 px-6 sm:px-8 space-y-2">
+          <div className={cn('mx-auto mb-2 h-12 w-12 rounded-xl text-white flex items-center justify-center shadow-sm', config.iconBg)}>
             <Icon className="h-6 w-6" />
           </div>
-          <CardTitle className="text-2xl font-bold">{config.title} sign in</CardTitle>
-          <CardDescription className="text-sm">
-            {config.subtitle} portal
+          <div className="flex justify-center">
+            <span className={cn('text-[11px] font-medium rounded-md border px-2 py-0.5', config.badge)}>
+              {config.subtitle}
+            </span>
+          </div>
+          <CardTitle className="text-2xl font-semibold tracking-tight">{config.title} sign in</CardTitle>
+          <CardDescription className="text-sm leading-relaxed">
+            Sign in to continue to your {config.label.toLowerCase()} workspace.
           </CardDescription>
         </CardHeader>
-        <CardContent className="pb-8 px-6 sm:px-8">
+        <CardContent className="pb-8 px-6 sm:px-8 pt-6">
           {needsSetup && (
-            <div className="mb-5 rounded-xl border border-amber-300/60 bg-amber-50 p-4 text-amber-900">
+            <div className="mb-5 rounded-lg border border-amber-200 bg-amber-50 p-4 text-amber-900">
               <div className="flex items-start gap-3">
-                <Shield className="h-4 w-4 mt-0.5 shrink-0" />
-                <div className="text-xs leading-relaxed">
-                  <p className="font-semibold text-sm">Platform setup has not been completed.</p>
-                  <p className="mt-1 text-amber-700">
+                <Shield className="h-4 w-4 mt-0.5 shrink-0 text-amber-700" />
+                <div className="text-sm">
+                  <p className="font-medium">Platform setup has not been completed.</p>
+                  <p className="mt-1 text-amber-700 text-xs">
                     Create the platform super admin account first.
                   </p>
-                  <Link to="/setup" className="inline-flex items-center gap-1 font-semibold mt-2 hover:underline">
-                    Start setup <ArrowRight className="h-3 w-3" />
+                  <Link to="/setup" className="inline-flex items-center gap-1 font-medium mt-2 text-primary hover:text-primary/80">
+                    Start setup <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                 </div>
               </div>
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-4">
             {error && (
-              <div className="rounded-xl border border-destructive/20 bg-destructive/5 p-4 text-sm text-destructive">
+              <div className="rounded-lg border border-destructive/15 bg-destructive/5 p-3.5 text-sm text-destructive">
                 <div className="flex items-start gap-3">
                   <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
                   <div>
@@ -108,7 +113,7 @@ export default function PortalLoginPage({ portal }: Props) {
                       <Link
                         to={alternatePortal}
                         state={{ email }}
-                        className="mt-2 flex items-center gap-1 font-semibold hover:underline"
+                        className="mt-2 flex items-center gap-1 font-medium hover:underline"
                       >
                         Open the correct portal <ArrowRight className="h-3.5 w-3.5" />
                       </Link>
@@ -118,7 +123,7 @@ export default function PortalLoginPage({ portal }: Props) {
               </div>
             )}
 
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <label className="text-sm font-medium text-foreground">Email</label>
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -134,7 +139,7 @@ export default function PortalLoginPage({ portal }: Props) {
               </div>
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <label className="text-sm font-medium text-foreground">Password</label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -150,7 +155,7 @@ export default function PortalLoginPage({ portal }: Props) {
                 <button
                   type="button"
                   onClick={() => setShowPassword((value) => !value)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors p-1 rounded-md hover:bg-secondary"
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -158,7 +163,7 @@ export default function PortalLoginPage({ portal }: Props) {
               </div>
             </div>
 
-            <Button type="submit" size="lg" className="w-full" disabled={loading}>
+            <Button type="submit" size="lg" className="w-full mt-2" disabled={loading}>
               {loading ? (
                 <span className="flex items-center gap-2">
                   <span className="h-4 w-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
@@ -170,13 +175,13 @@ export default function PortalLoginPage({ portal }: Props) {
             </Button>
           </form>
 
-          <div className="mt-6 pt-5 border-t border-border/60 space-y-3 text-center">
-            <Link to="/login" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
+          <div className="mt-6 pt-5 border-t border-border space-y-3 text-center">
+            <Link to="/login" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
               <ArrowLeft className="h-3.5 w-3.5" /> All portals
             </Link>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               New company?{' '}
-              <Link to="/signup" className="text-primary font-semibold hover:text-primary/80">
+              <Link to="/signup" className="text-primary font-medium hover:text-primary/80">
                 Create a company account
               </Link>
             </p>

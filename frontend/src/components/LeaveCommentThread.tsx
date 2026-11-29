@@ -44,8 +44,8 @@ export default function LeaveCommentThread({ leaveId, initialComments, currentUs
       ) : (
         <div className="space-y-3 max-h-64 overflow-y-auto pr-1">
           {comments.map((c) => (
-            <div key={c.id} className="flex items-start gap-3 p-4 rounded-xl bg-secondary/50 border border-border/50">
-              <div className="h-9 w-9 rounded-full bg-gradient-primary flex items-center justify-center text-primary-foreground font-semibold text-sm shrink-0">
+            <div key={c.id} className="flex items-start gap-3 p-4 rounded-lg bg-muted/30 border border-border/60">
+              <div className="h-9 w-9 rounded-full bg-primary/10 text-primary flex items-center justify-center font-semibold text-sm shrink-0">
                 {c.authorName?.charAt(0)?.toUpperCase()}
               </div>
               <div className="min-w-0 flex-1">

@@ -61,7 +61,7 @@ export default function EditLeave() {
         </div>
       </div>
 
-      <Card className="border-0 shadow-md overflow-hidden">
+      <Card className="overflow-hidden">
         <div className="h-1 w-full bg-gradient-to-r from-primary/40 via-primary/20 to-primary/15" />
         <CardContent className="pt-6">
           <form onSubmit={handleSubmit} className="space-y-5">

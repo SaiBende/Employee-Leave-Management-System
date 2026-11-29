@@ -1,39 +1,45 @@
 import { Outlet, Link } from 'react-router-dom'
-import { FileText } from 'lucide-react'
+import { CalendarDays, ShieldCheck } from 'lucide-react'
 
 export default function AuthLayout() {
   return (
-    <div className="min-h-screen flex flex-col bg-gradient-to-br from-primary/5 via-background to-background relative overflow-hidden">
-      {/* Decorative blobs */}
-      <div className="absolute top-0 -left-40 w-96 h-96 bg-primary/10 rounded-full mix-blend-multiply blur-3xl" />
-      <div className="absolute bottom-0 -right-40 w-96 h-96 bg-primary/15 rounded-full mix-blend-multiply blur-3xl" />
+    <div className="min-h-screen flex flex-col bg-background relative overflow-hidden">
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,oklch(0.52_0.16_255.5/0.10),transparent_55%)]" />
+      <div className="absolute inset-0 bg-grid-pattern opacity-40" />
 
-      {/* Branding */}
-      <div className="relative z-10 pt-8 px-4 text-center">
-        <Link to="/" className="inline-flex items-center gap-2.5">
-          <div className="h-10 w-10 rounded-xl bg-gradient-primary shadow-lg shadow-primary/30 flex items-center justify-center">
-            <FileText className="h-5 w-5 text-primary-foreground" />
+      <header className="relative z-10 border-b border-border/60 bg-background/80 backdrop-blur-sm">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 h-16 flex items-center justify-between">
+          <Link to="/" className="inline-flex items-center gap-2.5">
+            <div className="h-9 w-9 rounded-lg bg-primary text-primary-foreground shadow-sm flex items-center justify-center">
+              <CalendarDays className="h-4.5 w-4.5" />
+            </div>
+            <div className="leading-tight">
+              <span className="block text-[15px] font-semibold tracking-tight text-foreground">LeaveFlow</span>
+              <span className="block text-[11px] text-muted-foreground">Leave management platform</span>
+            </div>
+          </Link>
+          <div className="hidden sm:flex items-center gap-2 text-xs text-muted-foreground">
+            <ShieldCheck className="h-3.5 w-3.5 text-primary" />
+            Secure cookie sessions &amp; CSRF protection
           </div>
-          <span className="text-xl font-bold text-foreground">Leave Manager</span>
-          <span className="ml-2 text-[10px] font-semibold uppercase tracking-widest text-primary bg-primary/10 border border-primary/20 rounded-full px-2 py-0.5">
-            Multi-company
-          </span>
-        </Link>
-      </div>
+        </div>
+      </header>
 
-      {/* Content */}
-      <div className="flex-1 flex items-center justify-center relative z-10 p-4">
-        <div className="w-full py-6">
+      <div className="flex-1 flex items-center justify-center relative z-10 px-4 py-10 sm:py-14">
+        <div className="w-full">
           <Outlet />
         </div>
       </div>
 
-      {/* Footer */}
-      <div className="relative z-10 pb-4 text-center">
-        <p className="text-xs text-muted-foreground">
-          &copy; 2026 Leave Manager. All rights reserved.
-        </p>
-      </div>
+      <footer className="relative z-10 border-t border-border/60 bg-background/80">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 h-14 flex items-center justify-between text-xs text-muted-foreground">
+          <p>&copy; 2026 LeaveFlow. All rights reserved.</p>
+          <div className="hidden sm:flex items-center gap-4">
+            <Link to="/login" className="hover:text-foreground transition-colors">Sign in</Link>
+            <Link to="/signup" className="hover:text-foreground transition-colors">Create company</Link>
+          </div>
+        </div>
+      </footer>
     </div>
   )
 }

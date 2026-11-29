@@ -50,7 +50,7 @@ export default function EmployeeDashboard() {
       </div>
 
       {balances.length > 0 && (
-        <Card className="border-0 shadow-md overflow-hidden">
+        <Card className="overflow-hidden">
           <div className="h-1 w-full bg-gradient-to-r from-emerald-400/40 via-teal-500/40 to-cyan-500/40" />
           <CardHeader>
             <div className="flex items-center gap-3">
@@ -83,7 +83,7 @@ export default function EmployeeDashboard() {
         </Card>
       )}
 
-      <Card className="border-0 shadow-md overflow-hidden">
+      <Card className="overflow-hidden">
         <div className="h-1 w-full bg-gradient-to-r from-primary/40 via-primary/20 to-primary/15" />
         <CardHeader>
           <div className="flex items-center justify-between">

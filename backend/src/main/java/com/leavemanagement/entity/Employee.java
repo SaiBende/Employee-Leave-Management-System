@@ -39,6 +39,15 @@ public class Employee {
     @Column(name = "must_change_password", nullable = false)
     private boolean mustChangePassword = false;
 
+    /**
+     * Incremented whenever credentials or security-relevant identity details
+     * change. JWTs carry the value they were issued with, so older sessions
+     * stop working immediately.
+     */
+    @Builder.Default
+    @Column(name = "token_version")
+    private Integer tokenVersion = 0;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "manager_id")
     private Employee manager;
@@ -53,10 +62,21 @@ public class Employee {
     protected void onCreate() {
         createdAt = LocalDateTime.now();
         updatedAt = LocalDateTime.now();
+        if (tokenVersion == null) {
+            tokenVersion = 0;
+        }
     }
 
     @PreUpdate
     protected void onUpdate() {
         updatedAt = LocalDateTime.now();
+    }
+
+    public int tokenVersionValue() {
+        return tokenVersion == null ? 0 : tokenVersion;
+    }
+
+    public void bumpTokenVersion() {
+        tokenVersion = tokenVersionValue() + 1;
     }
 }

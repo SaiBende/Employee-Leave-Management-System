@@ -8,8 +8,11 @@ import com.leavemanagement.dto.LeaveResponse;
 import com.leavemanagement.entity.Employee;
 import com.leavemanagement.security.CurrentUser;
 import com.leavemanagement.service.AdminService;
+import com.leavemanagement.service.AuditAction;
+import com.leavemanagement.service.AuditService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.annotation.*;
@@ -23,9 +26,11 @@ import java.util.Map;
 public class AdminController {
 
     private final AdminService adminService;
+    private final AuditService auditService;
 
-    public AdminController(AdminService adminService) {
+    public AdminController(AdminService adminService, AuditService auditService) {
         this.adminService = adminService;
+        this.auditService = auditService;
     }
 
     @GetMapping("/dashboard")
@@ -60,10 +65,14 @@ public class AdminController {
     @PostMapping("/departments")
     @Operation(summary = "Create a new department in the company")
     public ResponseEntity<?> createDepartment(@RequestBody Map<String, String> body,
-                                               @CurrentUser Employee employee) {
+                                               @CurrentUser Employee employee,
+                                               HttpServletRequest httpRequest) {
         try {
             DepartmentResponse dept = adminService.createDepartment(
                 body.get("name"), companyId(employee));
+            auditService.record(employee, companyId(employee),
+                AuditAction.DEPARTMENT_CREATED, "DEPARTMENT",
+                dept.getId().toString(), "Created department " + dept.getName(), httpRequest);
             return ResponseEntity.ok(new ApiResponse(true, "Department created", dept));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest()
@@ -74,9 +83,15 @@ public class AdminController {
     @DeleteMapping("/departments/{id}")
     @Operation(summary = "Delete a department from the company")
     public ResponseEntity<?> deleteDepartment(@PathVariable Long id,
-                                               @CurrentUser Employee employee) {
+                                               @CurrentUser Employee employee,
+                                               HttpServletRequest httpRequest) {
         try {
-            adminService.deleteDepartment(id, companyId(employee));
+            DepartmentResponse deleted =
+                adminService.deleteDepartment(id, companyId(employee));
+            auditService.record(employee, companyId(employee),
+                AuditAction.DEPARTMENT_DELETED, "DEPARTMENT",
+                deleted.getId().toString(), "Deleted department " + deleted.getName(),
+                httpRequest);
             return ResponseEntity.ok(new ApiResponse(true, "Department deleted", null));
         } catch (Exception e) {
             return ResponseEntity.badRequest()

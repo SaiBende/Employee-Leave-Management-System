@@ -4,9 +4,12 @@ import com.leavemanagement.dto.*;
 import com.leavemanagement.entity.Employee;
 import com.leavemanagement.enums.Role;
 import com.leavemanagement.security.CurrentUser;
+import com.leavemanagement.service.AuditAction;
+import com.leavemanagement.service.AuditService;
 import com.leavemanagement.service.EmployeeService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -20,9 +23,11 @@ import java.util.List;
 public class EmployeeController {
 
     private final EmployeeService employeeService;
+    private final AuditService auditService;
 
-    public EmployeeController(EmployeeService employeeService) {
+    public EmployeeController(EmployeeService employeeService, AuditService auditService) {
         this.employeeService = employeeService;
+        this.auditService = auditService;
     }
 
     @GetMapping("/me")
@@ -62,12 +67,16 @@ public class EmployeeController {
     @PostMapping
     @Operation(summary = "Create a new employee (Manager/Admin only)")
     public ResponseEntity<?> createEmployee(@Valid @RequestBody RegisterRequest request,
-                                             @CurrentUser Employee employee) {
+                                             @CurrentUser Employee employee,
+                                             HttpServletRequest httpRequest) {
         if (employee.getRole() != Role.MANAGER && employee.getRole() != Role.ADMIN) {
             throw new AccessDeniedException("Only managers and admins can create employees");
         }
         try {
             EmployeeResponse created = employeeService.createEmployee(request, employee);
+            auditService.record(employee, companyId(employee), AuditAction.EMPLOYEE_CREATED,
+                "USER", created.getId().toString(),
+                "Created " + created.getRole() + " " + created.getEmail(), httpRequest);
             return ResponseEntity.ok(new ApiResponse(true, "Employee created", created));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest()
@@ -79,12 +88,16 @@ public class EmployeeController {
     @Operation(summary = "Update employee (Admin only)")
     public ResponseEntity<?> updateEmployee(@PathVariable Long id,
                                              @RequestBody RegisterRequest request,
-                                             @CurrentUser Employee employee) {
+                                             @CurrentUser Employee employee,
+                                             HttpServletRequest httpRequest) {
         if (employee.getRole() != Role.ADMIN) {
             throw new AccessDeniedException("Only admins can update employees");
         }
         try {
             EmployeeResponse updated = employeeService.updateEmployee(id, request, employee);
+            auditService.record(employee, companyId(employee), AuditAction.EMPLOYEE_UPDATED,
+                "USER", updated.getId().toString(),
+                "Updated employee " + updated.getEmail(), httpRequest);
             return ResponseEntity.ok(new ApiResponse(true, "Employee updated", updated));
         } catch (SecurityException e) {
             return ResponseEntity.status(403)
@@ -98,12 +111,16 @@ public class EmployeeController {
     @DeleteMapping("/{id}")
     @Operation(summary = "Delete employee (Admin only)")
     public ResponseEntity<?> deleteEmployee(@PathVariable Long id,
-                                             @CurrentUser Employee employee) {
+                                             @CurrentUser Employee employee,
+                                             HttpServletRequest httpRequest) {
         if (employee.getRole() != Role.ADMIN) {
             throw new AccessDeniedException("Only admins can delete employees");
         }
         try {
-            employeeService.deleteEmployee(id, employee);
+            EmployeeResponse deleted = employeeService.deleteEmployee(id, employee);
+            auditService.record(employee, companyId(employee), AuditAction.EMPLOYEE_DELETED,
+                "USER", deleted.getId().toString(),
+                "Deleted " + deleted.getRole() + " " + deleted.getEmail(), httpRequest);
             return ResponseEntity.ok(new ApiResponse(true, "Employee deleted", null));
         } catch (SecurityException e) {
             return ResponseEntity.status(403)
@@ -112,5 +129,34 @@ public class EmployeeController {
             return ResponseEntity.badRequest()
                 .body(new ApiResponse(false, e.getMessage(), null));
         }
+    }
+
+    @PostMapping("/{id}/reset-password")
+    @Operation(summary = "Issue a temporary password for an employee (Admin only)")
+    public ResponseEntity<?> resetPassword(@PathVariable Long id,
+                                           @CurrentUser Employee employee,
+                                           HttpServletRequest httpRequest) {
+        if (employee.getRole() != Role.ADMIN) {
+            throw new AccessDeniedException("Only admins can reset employee passwords");
+        }
+        try {
+            ResetPasswordResponse result =
+                employeeService.resetEmployeePassword(id, employee);
+            auditService.record(employee, companyId(employee), AuditAction.PASSWORD_RESET,
+                "USER", result.getUserId().toString(),
+                "Temporary password issued for " + result.getEmail(), httpRequest);
+            return ResponseEntity.ok(new ApiResponse(true,
+                "Temporary password generated", result));
+        } catch (SecurityException e) {
+            return ResponseEntity.status(403)
+                .body(new ApiResponse(false, e.getMessage(), null));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest()
+                .body(new ApiResponse(false, e.getMessage(), null));
+        }
+    }
+
+    private Long companyId(Employee employee) {
+        return employee.getCompany() != null ? employee.getCompany().getId() : null;
     }
 }

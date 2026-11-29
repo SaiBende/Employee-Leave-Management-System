@@ -2,11 +2,13 @@ package com.leavemanagement.service;
 
 import com.leavemanagement.dto.EmployeeResponse;
 import com.leavemanagement.dto.RegisterRequest;
+import com.leavemanagement.dto.ResetPasswordResponse;
 import com.leavemanagement.entity.Department;
 import com.leavemanagement.entity.Employee;
 import com.leavemanagement.enums.Role;
 import com.leavemanagement.repository.DepartmentRepository;
 import com.leavemanagement.repository.EmployeeRepository;
+import com.leavemanagement.security.PasswordGenerator;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -120,6 +122,8 @@ public class EmployeeService {
         Employee employee = employeeRepository.findByIdAndCompanyId(id, companyId)
             .orElseThrow(() -> new IllegalArgumentException("Employee not found"));
 
+        boolean identityChanged = false;
+
         if (request.getName() != null && !request.getName().isBlank()) {
             employee.setName(request.getName().trim());
         }
@@ -129,12 +133,16 @@ public class EmployeeService {
             if (!email.equals(employee.getEmail()) && employeeRepository.existsByEmail(email)) {
                 throw new IllegalArgumentException("Email already registered");
             }
-            employee.setEmail(email);
+            if (!email.equals(employee.getEmail())) {
+                employee.setEmail(email);
+                identityChanged = true;
+            }
         }
 
         if (request.getPassword() != null && !request.getPassword().isBlank()) {
             employee.setPassword(passwordEncoder.encode(request.getPassword()));
             employee.setMustChangePassword(true);
+            identityChanged = true;
         }
 
         if (request.getDepartmentId() != null) {
@@ -152,7 +160,11 @@ public class EmployeeService {
                     throw new IllegalArgumentException("Company admin role cannot be changed");
                 }
             } else {
-                employee.setRole(parseAssignableRole(request.getRole()));
+                Role newRole = parseAssignableRole(request.getRole());
+                if (newRole != employee.getRole()) {
+                    employee.setRole(newRole);
+                    identityChanged = true;
+                }
             }
         }
 
@@ -170,11 +182,14 @@ public class EmployeeService {
             }
         }
 
+        if (identityChanged) {
+            employee.bumpTokenVersion();
+        }
         employee = employeeRepository.save(employee);
         return toResponse(employee);
     }
 
-    public void deleteEmployee(Long id, Employee currentUser) {
+    public EmployeeResponse deleteEmployee(Long id, Employee currentUser) {
         Long companyId = requireCompanyId(currentUser);
 
         if (currentUser.getRole() != Role.ADMIN) {
@@ -191,7 +206,43 @@ public class EmployeeService {
             throw new IllegalArgumentException("Company admin accounts cannot be deleted here");
         }
 
+        EmployeeResponse response = toResponse(employee);
         employeeRepository.delete(employee);
+        return response;
+    }
+
+    public ResetPasswordResponse resetEmployeePassword(Long id, Employee currentUser) {
+        Long companyId = requireCompanyId(currentUser);
+
+        if (currentUser.getRole() != Role.ADMIN) {
+            throw new SecurityException("Only admins can reset employee passwords");
+        }
+        if (currentUser.getId().equals(id)) {
+            throw new IllegalArgumentException(
+                "Use Change Password for your own account");
+        }
+
+        Employee employee = employeeRepository.findByIdAndCompanyId(id, companyId)
+            .orElseThrow(() -> new IllegalArgumentException("Employee not found"));
+
+        if (employee.getRole() == Role.ADMIN) {
+            throw new IllegalArgumentException(
+                "Company admin passwords are reset by the platform administrator");
+        }
+
+        String temporaryPassword = PasswordGenerator.temporaryPassword();
+        employee.setPassword(passwordEncoder.encode(temporaryPassword));
+        employee.setMustChangePassword(true);
+        employee.bumpTokenVersion();
+        employeeRepository.save(employee);
+
+        return ResetPasswordResponse.builder()
+            .userId(employee.getId())
+            .name(employee.getName())
+            .email(employee.getEmail())
+            .temporaryPassword(temporaryPassword)
+            .mustChangePassword(true)
+            .build();
     }
 
     @Transactional(readOnly = true)

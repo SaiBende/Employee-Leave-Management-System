@@ -58,7 +58,7 @@ export default function PlatformDashboard() {
       </div>
 
       <div className="grid lg:grid-cols-3 gap-6">
-        <Card className="lg:col-span-2 border-0 shadow-md overflow-hidden">
+        <Card className="lg:col-span-2 overflow-hidden">
           <div className="h-1 w-full bg-gradient-to-r from-slate-900 via-slate-700 to-slate-500" />
           <CardHeader>
             <div className="flex items-center justify-between">
@@ -109,7 +109,7 @@ export default function PlatformDashboard() {
           </CardContent>
         </Card>
 
-        <Card className="border-0 shadow-md overflow-hidden">
+        <Card className="overflow-hidden">
           <div className="h-1 w-full bg-gradient-to-r from-primary/40 via-primary/20 to-primary/10" />
           <CardHeader>
             <CardTitle>Platform checklist</CardTitle>

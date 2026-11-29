@@ -1,338 +1,269 @@
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { 
-  Users, CalendarDays, CheckCircle2, 
-  ArrowRight, Shield, BarChart3, Search, 
-  Bell, MessageSquare, FileText, Sparkles,
-  Building2, ChevronRight, Star
+import {
+  ArrowRight, BarChart3, Building2, CalendarDays, CheckCircle2,
+  Clock3, FileText, Lock, Shield, ShieldCheck, Users,
 } from 'lucide-react'
 
 const features = [
-  {
-    icon: Shield,
-    title: 'Four Role Portals',
-    description: 'Separate sign-in portals for platform owners, company admins, managers, and employees.',
-    color: 'from-blue-500 to-cyan-500',
-  },
-  {
-    icon: BarChart3,
-    title: 'Real-Time Analytics',
-    description: 'Track leave trends, approval rates, and team availability with live dashboards.',
-    color: 'from-purple-500 to-pink-500',
-  },
-  {
-    icon: Search,
-    title: 'Smart Search & Filters',
-    description: 'Quickly find leave requests by type, status, date range, or employee name.',
-    color: 'from-orange-500 to-red-500',
-  },
-  {
-    icon: Bell,
-    title: 'Instant Notifications',
-    description: 'Get real-time updates when leave requests are submitted, approved, or rejected.',
-    color: 'from-green-500 to-emerald-500',
-  },
-  {
-    icon: MessageSquare,
-    title: 'Approval Comments',
-    description: 'Managers can provide feedback with comments when approving or rejecting requests.',
-    color: 'from-indigo-500 to-purple-500',
-  },
-  {
-    icon: FileText,
-    title: 'Leave History',
-    description: 'Complete audit trail of all leave requests with export capabilities.',
-    color: 'from-teal-500 to-cyan-500',
-  },
+  { icon: Shield, title: 'Role-based portals', description: 'Dedicated experiences for platform owners, company admins, managers, and employees.' },
+  { icon: CheckCircle2, title: 'Approval workflows', description: 'Review, approve, and reject requests with comments and clear status visibility.' },
+  { icon: BarChart3, title: 'Operational visibility', description: 'Track balances, team availability, and leave activity from real-time dashboards.' },
+  { icon: Building2, title: 'Multi-company ready', description: 'Keep every company isolated with tenant-aware access and company-scoped data.' },
+  { icon: CalendarDays, title: 'Shared team calendar', description: 'Understand who is away and plan coverage with a centralized leave calendar.' },
+  { icon: Lock, title: 'Secure by design', description: 'Cookie-based sessions, CSRF protection, audit logs, and account recovery controls.' },
 ]
 
-const stats = [
-  { icon: Building2, value: '4', label: 'Role Portals' },
-  { icon: Users, value: '100%', label: 'Tenant Isolation' },
-  { icon: CheckCircle2, value: '1', label: 'Platform Console' },
-  { icon: CalendarDays, value: '24/7', label: 'Team Access' },
+const steps = [
+  { title: 'Set up your company', description: 'Create your company workspace and admin account in minutes.' },
+  { title: 'Add your team', description: 'Invite employees, assign managers, and organize departments.' },
+  { title: 'Manage leave confidently', description: 'Handle requests, balances, and approvals from one polished workspace.' },
+]
+
+const roles = [
+  { icon: Building2, title: 'Admins', description: 'Manage employees, departments, approvals, and company-wide visibility.' },
+  { icon: Users, title: 'Managers', description: 'Approve team requests, monitor balances, and keep schedules on track.' },
+  { icon: FileText, title: 'Employees', description: 'Request time off, track balances, and follow request status with clarity.' },
 ]
 
 export default function Home() {
   return (
-    <div className="min-h-screen bg-background">
-      {/* Navbar */}
-      <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/80 backdrop-blur-xl">
-        <div className="container mx-auto px-4 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center">
-              <CalendarDays className="h-4 w-4 text-primary-foreground" />
+    <div className="min-h-screen bg-background text-foreground">
+      <nav className="sticky top-0 z-50 border-b border-border/60 bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/75">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+          <Link to="/" className="flex items-center gap-2.5">
+            <div className="h-9 w-9 rounded-lg bg-primary text-primary-foreground shadow-sm flex items-center justify-center">
+              <CalendarDays className="h-4.5 w-4.5" />
             </div>
-            <span className="font-semibold text-lg text-foreground">Employee Leave Management System</span>
-          </div>
-          <nav className="hidden md:flex items-center gap-8">
-            <a href="#features" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Features</a>
-            <a href="#stats" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Stats</a>
-            <Link to="/login" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Sign In</Link>
-            <Link to="/signup">
-              <Button size="sm" className="rounded-full">
-                Get Started <ArrowRight className="h-3.5 w-3.5 ml-1" />
-              </Button>
-            </Link>
-          </nav>
-          <Link to="/login" className="md:hidden">
-            <Button variant="outline" size="sm">Sign In</Button>
+            <div className="leading-tight">
+              <span className="block text-[15px] font-semibold tracking-tight">LeaveFlow</span>
+              <span className="hidden sm:block text-[11px] text-muted-foreground">Employee leave management</span>
+            </div>
           </Link>
-        </div>
-      </header>
-
-      {/* Hero Section */}
-      <section className="relative overflow-hidden min-h-[90vh] flex items-center">
-        {/* Animated gradient background */}
-        <div className="absolute inset-0">
-          <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-background via-50% to-background" />
-          <div className="absolute top-0 -left-40 w-96 h-96 bg-purple-500/20 rounded-full mix-blend-multiply blur-3xl animate-pulse" />
-          <div className="absolute top-0 -right-40 w-96 h-96 bg-cyan-500/20 rounded-full mix-blend-multiply blur-3xl animate-pulse [animation-delay:1s]" />
-          <div className="absolute -bottom-20 left-1/3 w-80 h-80 bg-primary/20 rounded-full mix-blend-multiply blur-3xl animate-pulse [animation-delay:2s]" />
-        </div>
-
-        {/* Subtle grid pattern overlay */}
-        <div className="absolute inset-0 opacity-[0.03]" style={{
-          backgroundImage: `radial-gradient(circle at 1px 1px, hsl(var(--foreground)) 1px, transparent 0)`,
-          backgroundSize: '40px 40px'
-        }} />
-
-        {/* Decorative dashboard illustration */}
-        <div className="hidden lg:block absolute right-0 top-1/2 -translate-y-1/2 w-1/2 h-3/4 opacity-80">
-          <div className="relative w-full h-full">
-            <div className="absolute right-10 top-10 w-[500px] h-[350px] rounded-2xl bg-gradient-to-br from-primary/20 via-primary/10 to-background border border-border/50 shadow-2xl backdrop-blur-sm p-6 rotate-6">
-              <div className="flex gap-2 mb-6">
-                <div className="w-3 h-3 rounded-full bg-red-500" />
-                <div className="w-3 h-3 rounded-full bg-yellow-500" />
-                <div className="w-3 h-3 rounded-full bg-green-500" />
-              </div>
-              <div className="space-y-3">
-                <div className="h-3 w-3/4 rounded-full bg-foreground/10" />
-                <div className="h-3 w-1/2 rounded-full bg-foreground/10" />
-                <div className="grid grid-cols-3 gap-3 mt-6">
-                  <div className="h-20 rounded-lg bg-primary/20" />
-                  <div className="h-20 rounded-lg bg-green-500/20" />
-                  <div className="h-20 rounded-lg bg-yellow-500/20" />
-                </div>
-                <div className="h-2 w-full rounded-full bg-foreground/5 mt-4" />
-                <div className="h-2 w-5/6 rounded-full bg-foreground/5" />
-                <div className="h-2 w-4/6 rounded-full bg-foreground/5" />
-              </div>
-            </div>
-            <div className="absolute right-32 bottom-10 w-[400px] h-[250px] rounded-2xl bg-gradient-to-br from-background to-primary/5 border border-border/50 shadow-xl p-6 -rotate-3">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-8 h-8 rounded-full bg-primary/30" />
-                <div className="space-y-1.5">
-                  <div className="h-2.5 w-24 rounded-full bg-foreground/10" />
-                  <div className="h-2 w-16 rounded-full bg-foreground/5" />
-                </div>
-                <div className="ml-auto px-3 py-1 rounded-full bg-green-500/20 text-xs text-green-600 font-medium">Approved</div>
-              </div>
-              <div className="space-y-2">
-                <div className="h-2 w-full rounded-full bg-foreground/5" />
-                <div className="h-2 w-3/4 rounded-full bg-foreground/5" />
-              </div>
-            </div>
+          <div className="hidden md:flex items-center gap-6 text-sm text-muted-foreground">
+            <a href="#features" className="hover:text-foreground transition-colors">Features</a>
+            <a href="#how-it-works" className="hover:text-foreground transition-colors">How it works</a>
+            <a href="#security" className="hover:text-foreground transition-colors">Security</a>
+          </div>
+          <div className="flex items-center gap-2">
+            <Link to="/login"><Button variant="ghost" size="sm">Sign in</Button></Link>
+            <Link to="/signup"><Button size="sm">Create company <ArrowRight className="h-4 w-4" /></Button></Link>
           </div>
         </div>
+      </nav>
 
-        <div className="container mx-auto px-4 py-20 md:py-32 relative z-10">
-          <div className="max-w-2xl lg:max-w-xl space-y-8">
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-gradient-to-r from-primary/20 via-primary/10 to-primary/5 border border-primary/20 text-sm text-primary font-medium shadow-lg shadow-primary/5">
-              <Sparkles className="h-3.5 w-3.5 text-primary" />
-              <span className="bg-gradient-to-r from-primary to-primary/70 text-transparent bg-clip-text">
-                Simplify Leave Management
-              </span>
-            </div>
-            
-            <h1 className="text-5xl md:text-7xl lg:text-8xl font-bold text-foreground tracking-tight leading-[0.95]">
-              Leave{' '}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary via-primary/70 to-primary/60">
-                Management
-              </span>
-              <br />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary via-primary/70 to-primary/50">
-                Made Simple
-              </span>
-            </h1>
-            
-            <p className="text-lg md:text-xl text-muted-foreground max-w-xl leading-relaxed">
-              Run leave management for one company or a hundred. Four dedicated portals,
-              fully isolated company workspaces, and approvals that stay simple.
-            </p>
-            
-            <div className="flex flex-col sm:flex-row gap-4 pt-4">
-              <Link to="/signup">
-                <Button size="lg" className="rounded-full text-base px-8 h-12 shadow-2xl shadow-primary/40 bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 border-0">
-                  Create company account <ArrowRight className="h-4 w-4 ml-2" />
-                </Button>
-              </Link>
-              <Link to="/login">
-                <Button variant="outline" size="lg" className="rounded-full text-base px-8 h-12 border-2 hover:bg-primary/5">
-                  <Star className="h-4 w-4 mr-2 text-yellow-500" />
-                  Sign In
-                </Button>
-              </Link>
-            </div>
-
-            {/* Trust badges */}
-            <div className="flex flex-wrap items-center gap-6 pt-8 text-xs text-muted-foreground">
-              <div className="flex items-center gap-1.5">
-                <CheckCircle2 className="h-3.5 w-3.5 text-green-500" />
-                Multi-company ready
+      <section className="relative overflow-hidden border-b border-border/60">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,oklch(0.52_0.16_255.5/0.12),transparent_50%)]" />
+        <div className="absolute inset-0 bg-grid-pattern opacity-40" />
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-16 lg:pt-24 lg:pb-24">
+          <div className="grid lg:grid-cols-2 gap-12 lg:gap-10 items-center">
+            <div className="max-w-2xl">
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/15 text-xs font-medium text-primary mb-6">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                Secure, multi-company leave management
               </div>
-              <div className="flex items-center gap-1.5">
-                <CheckCircle2 className="h-3.5 w-3.5 text-green-500" />
-                Isolated workspaces
-              </div>
-              <div className="flex items-center gap-1.5">
-                <CheckCircle2 className="h-3.5 w-3.5 text-green-500" />
-                Four role portals
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Stats Section */}
-      <section id="stats" className="container mx-auto px-4 py-16">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-8">
-          {stats.map((stat) => {
-            const IconComponent = stat.icon as React.ComponentType<{ className?: string }>
-            return (
-              <Card key={stat.label} className="border-0 bg-muted/30 shadow-sm hover:shadow-md transition-shadow">
-                <CardContent className="p-6 text-center space-y-2">
-                  <div className="inline-flex p-2.5 rounded-xl bg-primary/10">
-                    <IconComponent className="h-5 w-5 text-primary" />
-                  </div>
-                  <p className="text-2xl md:text-3xl font-bold text-foreground">{stat.value}</p>
-                  <p className="text-sm text-muted-foreground">{stat.label}</p>
-                </CardContent>
-              </Card>
-            )
-          })}
-        </div>
-      </section>
-
-      {/* Features Section */}
-      <section id="features" className="container mx-auto px-4 py-16 md:py-24">
-        <div className="text-center mb-16 space-y-4">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-sm text-primary font-medium">
-            <Sparkles className="h-3.5 w-3.5" />
-            Features
-          </div>
-          <h2 className="text-3xl md:text-4xl font-bold text-foreground">
-            Everything you need to manage leave
-          </h2>
-          <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            Powerful features designed to streamline your leave management process from start to finish.
-          </p>
-        </div>
-
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {features.map((feature) => {
-            const IconComponent = feature.icon as React.ComponentType<{ className?: string }>
-            return (
-              <Card
-                key={feature.title}
-                className="group relative overflow-hidden border border-border/50 hover:border-primary/30 transition-all duration-300 hover:shadow-lg hover:-translate-y-1 cursor-default"
-              >
-                <div className={`absolute inset-0 opacity-0 group-hover:opacity-5 transition-opacity duration-300 bg-gradient-to-br ${feature.color}`} />
-                <CardContent className="p-6 space-y-4">
-                  <div className={`inline-flex p-3 rounded-xl bg-gradient-to-br ${feature.color} shadow-lg`}>
-                    <IconComponent className="h-5 w-5 text-white" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-foreground mb-1.5">{feature.title}</h3>
-                    <p className="text-sm text-muted-foreground leading-relaxed">{feature.description}</p>
-                  </div>
-                </CardContent>
-              </Card>
-            )
-          })}
-        </div>
-      </section>
-
-      {/* CTA Section */}
-      <section className="relative overflow-hidden py-20 md:py-28">
-        <div className="absolute inset-0 bg-gradient-to-r from-primary via-primary/80 to-primary/60" />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(255,255,255,0.1),transparent_50%)]" />
-        <div className="container mx-auto px-4 relative">
-          <div className="max-w-3xl mx-auto text-center space-y-8">
-            <h2 className="text-3xl md:text-5xl font-bold text-white tracking-tight">
-              Ready to transform your leave management?
-            </h2>
-            <p className="text-lg md:text-xl text-white/80 max-w-2xl mx-auto">
-              Create your company workspace in minutes, invite your managers, and give every
-              employee a dedicated portal for time off.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4">
-              <Link to="/signup">
-                <Button size="lg" variant="secondary" className="rounded-full text-base px-8 h-12 shadow-xl">
-                  Create company account <ArrowRight className="h-4 w-4 ml-2" />
-                </Button>
-              </Link>
-              <Link to="/login">
-                <Button size="lg" variant="outline" className="rounded-full text-base px-8 h-12 border-white/30 text-white hover:bg-white/10 hover:text-white">
-                  Sign In <ChevronRight className="h-4 w-4 ml-1" />
-                </Button>
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer className="border-t border-border bg-background">
-        <div className="container mx-auto px-4 py-12">
-          <div className="grid md:grid-cols-4 gap-8 mb-8">
-            <div className="space-y-4">
-              <div className="flex items-center gap-2.5">
-                <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center">
-                  <CalendarDays className="h-4 w-4 text-primary-foreground" />
-                </div>
-                <span className="font-semibold text-lg text-foreground">Employee Leave Management System</span>
-              </div>
-              <p className="text-sm text-muted-foreground leading-relaxed">
-                Modern leave management solution for growing teams.
+              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight leading-[1.08] text-balance">
+                Leave management that feels <span className="text-primary">clear, calm, and in control</span>.
+              </h1>
+              <p className="mt-6 text-base sm:text-lg text-muted-foreground leading-relaxed max-w-xl">
+                LeaveFlow helps companies manage time off with structured approvals, real-time balances,
+                role-based portals, and audit-ready security — without the spreadsheet chaos.
               </p>
+              <div className="mt-8 flex flex-col sm:flex-row gap-3">
+                <Link to="/signup">
+                  <Button size="lg" className="w-full sm:w-auto px-6">
+                    Create your company <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </Link>
+                <Link to="/login">
+                  <Button size="lg" variant="outline" className="w-full sm:w-auto px-6">
+                    Sign in to your portal
+                  </Button>
+                </Link>
+              </div>
+              <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm text-muted-foreground">
+                <div className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-primary" /> Multi-tenant isolation</div>
+                <div className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-primary" /> Audit logs</div>
+                <div className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-primary" /> Cookie + CSRF auth</div>
+              </div>
             </div>
-            <div className="space-y-3">
-              <h4 className="text-sm font-semibold text-foreground">Product</h4>
-              <ul className="space-y-2">
-                {['Features', 'Pricing', 'Integrations', 'Changelog'].map((item) => (
-                  <li key={item}>
-                    <a href="#" className="text-sm text-muted-foreground hover:text-foreground transition-colors">{item}</a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div className="space-y-3">
-              <h4 className="text-sm font-semibold text-foreground">Company</h4>
-              <ul className="space-y-2">
-                {['About', 'Blog', 'Careers', 'Contact'].map((item) => (
-                  <li key={item}>
-                    <a href="#" className="text-sm text-muted-foreground hover:text-foreground transition-colors">{item}</a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div className="space-y-3">
-              <h4 className="text-sm font-semibold text-foreground">Support</h4>
-              <ul className="space-y-2">
-                {['Documentation', 'FAQ', 'API Reference', 'Status'].map((item) => (
-                  <li key={item}>
-                    <a href="#" className="text-sm text-muted-foreground hover:text-foreground transition-colors">{item}</a>
-                  </li>
-                ))}
-              </ul>
+
+            <div className="relative">
+              <div className="absolute -inset-4 bg-primary/5 rounded-3xl blur-2xl" />
+              <div className="relative rounded-2xl border border-border/70 bg-card shadow-[0_20px_60px_-24px_rgba(16,24,40,0.22)] overflow-hidden">
+                <div className="h-11 border-b border-border/70 bg-muted/30 px-4 flex items-center gap-2">
+                  <div className="flex gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-full bg-red-300" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-amber-300" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-emerald-300" />
+                  </div>
+                  <div className="ml-3 h-6 w-52 rounded-md bg-background border border-border/60" />
+                </div>
+                <div className="p-5 sm:p-6 bg-gradient-to-b from-card to-muted/10">
+                  <div className="grid grid-cols-2 gap-3 mb-4">
+                    {[
+                      { label: 'Pending approvals', value: '8', icon: Clock3 },
+                      { label: 'On leave today', value: '12', icon: CalendarDays },
+                      { label: 'Active employees', value: '248', icon: Users },
+                      { label: 'Approval rate', value: '94%', icon: BarChart3 },
+                    ].map((s) => (
+                      <div key={s.label} className="rounded-xl border border-border/70 bg-background p-4">
+                        <div className="flex items-center justify-between mb-3">
+                          <span className="text-xs text-muted-foreground">{s.label}</span>
+                          <s.icon className="h-4 w-4 text-primary" />
+                        </div>
+                        <p className="text-2xl font-semibold tracking-tight">{s.value}</p>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="rounded-xl border border-border/70 bg-background overflow-hidden">
+                    <div className="px-4 py-3 border-b border-border/60 flex items-center justify-between">
+                      <p className="text-sm font-medium">Recent requests</p>
+                      <span className="text-xs text-primary">View all</span>
+                    </div>
+                    <div className="divide-y divide-border/60">
+                      {[
+                        { name: 'Alex Johnson', detail: 'Annual leave · 3 days', status: 'Approved', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+                        { name: 'Maria Garcia', detail: 'Sick leave · 1 day', status: 'Pending', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
+                        { name: 'James Wilson', detail: 'Personal · 2 days', status: 'In review', cls: 'bg-sky-50 text-sky-700 border-sky-200' },
+                      ].map((r) => (
+                        <div key={r.name} className="px-4 py-3 flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="h-8 w-8 rounded-full bg-primary/10 text-primary text-xs font-semibold flex items-center justify-center shrink-0">
+                              {r.name.split(' ').map(n => n[0]).join('')}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-sm font-medium truncate">{r.name}</p>
+                              <p className="text-xs text-muted-foreground truncate">{r.detail}</p>
+                            </div>
+                          </div>
+                          <span className={`text-[11px] font-medium px-2 py-0.5 rounded-md border ${r.cls}`}>{r.status}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
-          <div className="border-t border-border pt-8 text-center">
-            <p className="text-sm text-muted-foreground">
-              &copy; 2026 Employee Leave Management System. All rights reserved.
-            </p>
+        </div>
+      </section>
+
+      <section className="py-10 border-b border-border/60 bg-muted/20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+            {[
+              { value: '4', label: 'Role-based portals' },
+              { value: '100%', label: 'Tenant-isolated data' },
+              { value: '24h', label: 'Secure session lifecycle' },
+              { value: 'Audit', label: 'Traceable key actions' },
+            ].map((s) => (
+              <div key={s.label} className="text-center md:text-left">
+                <p className="text-2xl font-semibold tracking-tight">{s.value}</p>
+                <p className="text-sm text-muted-foreground mt-1">{s.label}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section id="features" className="py-20 lg:py-24">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-2xl mb-12">
+            <p className="text-sm font-semibold text-primary mb-2">Platform capabilities</p>
+            <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight">Built for modern HR operations</h2>
+            <p className="mt-4 text-muted-foreground text-lg">Everything teams need to request, review, and manage leave with confidence.</p>
+          </div>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {features.map((f) => (
+              <Card key={f.title} className="hover-lift">
+                <CardContent className="p-6">
+                  <div className="h-10 w-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center mb-4">
+                    <f.icon className="h-5 w-5" />
+                  </div>
+                  <h3 className="text-base font-semibold mb-2">{f.title}</h3>
+                  <p className="text-sm text-muted-foreground leading-relaxed">{f.description}</p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section id="how-it-works" className="py-20 lg:py-24 bg-muted/20 border-y border-border/60">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid lg:grid-cols-2 gap-12 items-start">
+            <div>
+              <p className="text-sm font-semibold text-primary mb-2">How it works</p>
+              <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight">A simple flow for every team</h2>
+              <p className="mt-4 text-muted-foreground text-lg max-w-xl">From company setup to daily approvals, LeaveFlow keeps the process structured and easy to follow.</p>
+              <div className="mt-8 space-y-5">
+                {steps.map((step, i) => (
+                  <div key={step.title} className="flex gap-4">
+                    <div className="h-8 w-8 rounded-full bg-primary text-primary-foreground text-sm font-semibold flex items-center justify-center shrink-0">{i + 1}</div>
+                    <div>
+                      <h3 className="font-semibold">{step.title}</h3>
+                      <p className="text-sm text-muted-foreground mt-1">{step.description}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="grid gap-4">
+              {roles.map((r) => (
+                <Card key={r.title}>
+                  <CardContent className="p-5 flex items-start gap-4">
+                    <div className="h-10 w-10 rounded-lg bg-secondary text-foreground flex items-center justify-center shrink-0">
+                      <r.icon className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <h3 className="font-semibold">{r.title}</h3>
+                      <p className="text-sm text-muted-foreground mt-1">{r.description}</p>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="security" className="py-20 lg:py-24">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="rounded-2xl border border-border/70 bg-card p-8 lg:p-10 grid lg:grid-cols-[1fr_auto] gap-8 items-center">
+            <div>
+              <div className="inline-flex items-center gap-2 text-sm font-medium text-primary mb-3">
+                <ShieldCheck className="h-4 w-4" /> Enterprise-minded security
+              </div>
+              <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight">Security controls built into the workflow</h2>
+              <p className="mt-3 text-muted-foreground max-w-2xl">Session cookies, CSRF protection, role-based access, rate limiting, and audit logging help protect sensitive leave operations.</p>
+              <div className="mt-5 flex flex-wrap gap-2">
+                {['httpOnly sessions', 'CSRF protection', 'Rate limiting', 'Audit trail', 'Tenant isolation'].map((t) => (
+                  <span key={t} className="inline-flex items-center rounded-md border border-border bg-muted/30 px-2.5 py-1 text-xs font-medium text-muted-foreground">{t}</span>
+                ))}
+              </div>
+            </div>
+            <div className="flex flex-col sm:flex-row lg:flex-col gap-3">
+              <Link to="/signup"><Button size="lg">Get started <ArrowRight className="h-4 w-4" /></Button></Link>
+              <Link to="/login"><Button size="lg" variant="outline">Sign in</Button></Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer className="border-t border-border/60 py-10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            <div className="h-8 w-8 rounded-lg bg-primary text-primary-foreground flex items-center justify-center">
+              <CalendarDays className="h-4 w-4" />
+            </div>
+            <span className="font-semibold tracking-tight">LeaveFlow</span>
+          </div>
+          <p className="text-sm text-muted-foreground">&copy; 2026 LeaveFlow. All rights reserved.</p>
+          <div className="flex items-center gap-4 text-sm text-muted-foreground">
+            <Link to="/login" className="hover:text-foreground transition-colors">Sign in</Link>
+            <Link to="/signup" className="hover:text-foreground transition-colors">Create company</Link>
           </div>
         </div>
       </footer>

@@ -41,7 +41,7 @@ public class AuthService {
      * company and can only be created once.
      */
     @Transactional
-    public synchronized AuthResponse setup(SetupRequest request) {
+    public synchronized AuthResult setup(SetupRequest request) {
         if (employeeRepository.existsByRole(Role.SUPER_ADMIN)) {
             throw new IllegalStateException("Platform setup is already complete");
         }
@@ -60,11 +60,11 @@ public class AuthService {
             .department(null)
             .build());
 
-        return toAuthResponse(superAdmin);
+        return toAuthResult(superAdmin);
     }
 
     @Transactional(readOnly = true)
-    public AuthResponse login(LoginRequest request) {
+    public AuthResult login(LoginRequest request) {
         String email = normalizeEmail(request.getEmail());
         Employee employee = employeeRepository.findByEmail(email)
             .orElseThrow(() -> new BadCredentialsException("Invalid email or password"));
@@ -91,11 +91,11 @@ public class AuthService {
                 employee.getRole());
         }
 
-        return toAuthResponse(employee);
+        return toAuthResult(employee);
     }
 
     @Transactional
-    public void changePassword(Employee employee, ChangePasswordRequest request) {
+    public AuthResult changePassword(Employee employee, ChangePasswordRequest request) {
         if (!passwordEncoder.matches(request.getCurrentPassword(), employee.getPassword())) {
             throw new BadCredentialsException("Current password is incorrect");
         }
@@ -105,20 +105,15 @@ public class AuthService {
 
         employee.setPassword(passwordEncoder.encode(request.getNewPassword()));
         employee.setMustChangePassword(false);
-        employeeRepository.save(employee);
+        employee.bumpTokenVersion();
+        Employee saved = employeeRepository.save(employee);
+        return toAuthResult(saved);
     }
 
-    private AuthResponse toAuthResponse(Employee employee) {
+    public AuthResponse toAuthResponse(Employee employee) {
         Long companyId = employee.getCompany() != null ? employee.getCompany().getId() : null;
-        String token = jwtService.generateToken(
-            employee.getEmail(),
-            employee.getId(),
-            employee.getRole().name(),
-            companyId
-        );
 
         return AuthResponse.builder()
-            .token(token)
             .id(employee.getId())
             .name(employee.getName())
             .email(employee.getEmail())
@@ -129,6 +124,19 @@ public class AuthService {
             .companySlug(employee.getCompany() != null ? employee.getCompany().getSlug() : null)
             .mustChangePassword(employee.isMustChangePassword())
             .build();
+    }
+
+    public AuthResult toAuthResult(Employee employee) {
+        AuthResponse user = toAuthResponse(employee);
+        String token = jwtService.generateToken(
+            employee.getEmail(),
+            employee.getId(),
+            employee.getRole().name(),
+            employee.getCompany() != null ? employee.getCompany().getId() : null,
+            employee.tokenVersionValue()
+        );
+        user.setToken(token);
+        return new AuthResult(token, user);
     }
 
     private Role expectedRole(String portal) {

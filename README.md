@@ -9,8 +9,8 @@ A full-stack web application for managing employee leave requests with role-base
 | Frontend | React 19, TypeScript, Vite 8, Tailwind CSS v4, React Router v7 |
 | Backend | Java 17, Spring Boot 3.5, Spring Security, Spring Data JPA, Hibernate |
 | Database | PostgreSQL 16 (Docker) |
-| Auth | JWT (jjwt 0.12.6), BCrypt |
-| API Docs | SpringDoc OpenAPI 2.8.6 (Swagger UI) |
+| Auth | httpOnly cookie session carrying a JWT, CSRF double-submit token, BCrypt |
+| API Docs | SpringDoc OpenAPI 2.8.6 (local development only) |
 
 ## Prerequisites
 
@@ -72,16 +72,23 @@ Once the backend is running:
 
 | Method | Endpoint | Auth | Description |
 |--------|----------|------|-------------|
+| GET | `/api/auth/csrf` | No | Issue a CSRF token for browser clients |
+| GET | `/api/auth/me` | Cookie | Current session user, or 401 |
 | GET | `/api/auth/setup` | No | Check whether the platform super admin exists |
 | POST | `/api/auth/setup` | No (one time) | Create the platform SUPER_ADMIN |
 | POST | `/api/auth/signup-company` | No | Create a company and its first ADMIN |
-| POST | `/api/auth/login` | No | Portal-aware login (`portal`: PLATFORM/ADMIN/MANAGER/EMPLOYEE), returns JWT |
+| POST | `/api/auth/login` | No | Portal-aware login (`portal`: PLATFORM/ADMIN/MANAGER/EMPLOYEE); sets the httpOnly cookie |
 | POST | `/api/auth/change-password` | Yes | Change own password and clear `mustChangePassword` |
-| POST | `/api/auth/logout` | Yes | Logout |
+| POST | `/api/auth/logout` | Yes | Clear the session cookie |
 | GET | `/api/platform/dashboard` | SUPER_ADMIN | Platform-wide totals |
 | GET | `/api/platform/companies` | SUPER_ADMIN | List all companies |
 | POST | `/api/platform/companies` | SUPER_ADMIN | Create a company with a temporary admin password |
 | PUT | `/api/platform/companies/{id}/status` | SUPER_ADMIN | Suspend or reactivate a company |
+| POST | `/api/platform/companies/{id}/reset-admin-password` | SUPER_ADMIN | Issue a temporary password for a company admin |
+| GET/POST | `/api/platform/admins` | SUPER_ADMIN | List or create additional super admins |
+| GET | `/api/platform/audit-logs` | SUPER_ADMIN | Platform-wide audit history |
+| GET | `/api/admin/audit-logs` | ADMIN | Company-scoped audit history |
+| POST | `/api/employees/{id}/reset-password` | ADMIN | Issue a temporary employee password |
 | GET | `/api/departments` | All | List departments |
 | POST | `/api/departments` | Admin | Create department |
 | DELETE | `/api/departments/{id}` | Admin | Delete department |
@@ -130,7 +137,7 @@ Employee Leave Management System/
 │   │   ├── entity/             # JPA entities
 │   │   ├── enums/              # Role, LeaveStatus, LeaveType
 │   │   ├── repository/         # Spring Data repositories
-│   │   ├── security/           # JWT filter, CurrentUser resolver, UserDetailsService
+│   │   ├── security/           # JWT/cookie filter, CSRF, rate limits, current user resolver
 │   │   └── service/            # Business logic
 │   ├── src/main/resources/
 │   │   └── application.properties
@@ -138,16 +145,17 @@ Employee Leave Management System/
 │   └── pom.xml
 ├── frontend/                   # React + Vite application
 │   ├── src/
-│   │   ├── api/                # HTTP client with JWT
+│   │   ├── api/                # HTTP client with cookie credentials + CSRF
 │   │   ├── components/         # UI components + shared LeaveCommentThread, ApproverNote
 │   │   ├── context/            # AuthContext
 │   │   ├── layouts/            # AppLayout, AuthLayout
 │   │   ├── pages/              # All route pages
 │   │   │   ├── auth/           # Portal chooser, portal logins, setup, company signup, change password
-│   │   │   ├── platform/       # Super admin dashboard and company management
+│   │   │   ├── platform/       # Super admin dashboard, companies, admins
 │   │   │   ├── admin/          # Dashboard, Employees, Departments, Pending Approvals, All Leaves
 │   │   │   ├── employee/       # Dashboard, ApplyLeave, Leaves, Details, Profile, MyBalances
 │   │   │   ├── manager/        # Dashboard, PendingApprovals, Team, AddEmployee, TeamBalances, History
+│   │   │   ├── security/       # Audit log
 │   │   │   └── Calendar.tsx    # Org/team calendar view
 │   │   ├── types/              # TypeScript interfaces
 │   │   └── lib/                # Utility functions
@@ -162,6 +170,7 @@ Employee Leave Management System/
 └── docs/
     ├── user-manual.md          # Role-based user guide
     ├── architecture.md         # System architecture & data flows
+    ├── security.md             # Sessions, rate limits, audit, backups, recovery
     └── database.md             # Schema, tables, constraints
 ```
 
@@ -171,7 +180,10 @@ Employee Leave Management System/
 - **Four login portals** — Dedicated sign-in for platform owner, company admin, manager, and employee
 - **Temporary-password onboarding** — Platform/company-created accounts must change their password on first sign-in
 - **Role-based access** — Super Admin, Company Admin, Manager, and Employee roles with distinct dashboards and permissions
-- **JWT authentication** — Secure token-based auth with automatic refresh flow
+- **Hardened authentication** — httpOnly cookie sessions, CSRF double-submit protection, login rate limiting/lockout, and immediate session revocation on password resets
+- **Audit log** — Security-relevant events visible to platform admins (all companies) and company admins (their company)
+- **Account recovery** — Platform admins reset company admins, company admins reset employees, and multiple super admins protect against lockout
+- **Automated backups** — Every production deploy takes a verified pre-deploy database dump, with a nightly cron option
 - **Leave lifecycle** — Apply, edit, cancel, approve, reject with status tracking; approved leaves can be cancelled by the employee with automatic balance restore
 - **Leave Balance Tracking** — Track remaining leave days (Annual, Sick, Personal) per employee per year, auto-deduct on approval and auto-restore on cancellation
 - **Calendar View** — Month-grid calendar of leaves (own for employees, team for managers, org-wide for admins) with status colors and day details

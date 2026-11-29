@@ -36,11 +36,11 @@ export default function Profile() {
         <p className="text-sm text-muted-foreground mt-1">Your account information and details</p>
       </div>
 
-      <Card className="border-0 shadow-md overflow-hidden">
+      <Card className="overflow-hidden">
         <div className="h-1 w-full bg-gradient-to-r from-primary/40 via-primary/20 to-primary/15" />
         <div className="p-8 pb-0 text-center">
           <div className="inline-flex mb-4">
-            <div className="h-24 w-24 rounded-full bg-gradient-primary shadow-xl shadow-primary/30 flex items-center justify-center relative">
+            <div className="h-24 w-24 rounded-full bg-primary/10 text-primary flex items-center justify-center relative">
               <span className="text-3xl font-bold text-primary-foreground">
                 {profile.name?.charAt(0)?.toUpperCase()}
               </span>
@@ -54,7 +54,7 @@ export default function Profile() {
         </div>
       </Card>
 
-      <Card className="border-0 shadow-md overflow-hidden">
+      <Card className="overflow-hidden">
         <div className="h-1 w-full bg-gradient-to-r from-primary/40 via-primary/20 to-primary/15" />
         <CardHeader>
           <CardTitle>Account Details</CardTitle>

@@ -38,7 +38,7 @@ export default function LeaveHistory() {
       </div>
 
       {/* Filters */}
-      <Card className="border-0 shadow-md overflow-hidden">
+      <Card className="overflow-hidden">
         <div className="h-1 w-full bg-gradient-to-r from-primary/40 via-primary/20 to-primary/15" />
         <CardContent className="pt-6">
           <form onSubmit={handleSearch} className="flex flex-wrap gap-3 items-end">
@@ -97,7 +97,7 @@ export default function LeaveHistory() {
       </Card>
 
       {/* Leave list */}
-      <Card className="border-0 shadow-md overflow-hidden">
+      <Card className="overflow-hidden">
         <div className="h-1 w-full bg-gradient-to-r from-primary/40 via-primary/20 to-primary/15" />
         <CardHeader>
           <div className="flex items-center justify-between">
