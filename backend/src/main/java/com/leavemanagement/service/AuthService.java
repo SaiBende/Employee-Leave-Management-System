@@ -73,6 +73,11 @@ public class AuthService {
             throw new BadCredentialsException("Invalid email or password");
         }
 
+        if (employee.isDeleted()) {
+            throw new IllegalStateException(
+                "This account has been deactivated. Contact your company administrator.");
+        }
+
         if (employee.getRole() != Role.SUPER_ADMIN && employee.getCompany() == null) {
             throw new IllegalStateException(
                 "This account is not linked to a company. Contact the platform administrator.");

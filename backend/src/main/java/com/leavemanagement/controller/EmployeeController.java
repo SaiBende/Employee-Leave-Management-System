@@ -109,19 +109,42 @@ public class EmployeeController {
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Delete employee (Admin only)")
+    @Operation(summary = "Deactivate employee (Admin only)")
     public ResponseEntity<?> deleteEmployee(@PathVariable Long id,
                                              @CurrentUser Employee employee,
                                              HttpServletRequest httpRequest) {
         if (employee.getRole() != Role.ADMIN) {
-            throw new AccessDeniedException("Only admins can delete employees");
+            throw new AccessDeniedException("Only admins can deactivate employees");
         }
         try {
             EmployeeResponse deleted = employeeService.deleteEmployee(id, employee);
-            auditService.record(employee, companyId(employee), AuditAction.EMPLOYEE_DELETED,
+            auditService.record(employee, companyId(employee), AuditAction.EMPLOYEE_DEACTIVATED,
                 "USER", deleted.getId().toString(),
-                "Deleted " + deleted.getRole() + " " + deleted.getEmail(), httpRequest);
-            return ResponseEntity.ok(new ApiResponse(true, "Employee deleted", null));
+                "Deactivated " + deleted.getRole() + " " + deleted.getEmail(), httpRequest);
+            return ResponseEntity.ok(new ApiResponse(true, "Employee deactivated", deleted));
+        } catch (SecurityException e) {
+            return ResponseEntity.status(403)
+                .body(new ApiResponse(false, e.getMessage(), null));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest()
+                .body(new ApiResponse(false, e.getMessage(), null));
+        }
+    }
+
+    @PostMapping("/{id}/reactivate")
+    @Operation(summary = "Reactivate a deactivated employee (Admin only)")
+    public ResponseEntity<?> reactivateEmployee(@PathVariable Long id,
+                                                 @CurrentUser Employee employee,
+                                                 HttpServletRequest httpRequest) {
+        if (employee.getRole() != Role.ADMIN) {
+            throw new AccessDeniedException("Only admins can reactivate employees");
+        }
+        try {
+            EmployeeResponse restored = employeeService.reactivateEmployee(id, employee);
+            auditService.record(employee, companyId(employee), AuditAction.EMPLOYEE_REACTIVATED,
+                "USER", restored.getId().toString(),
+                "Reactivated " + restored.getRole() + " " + restored.getEmail(), httpRequest);
+            return ResponseEntity.ok(new ApiResponse(true, "Employee reactivated", restored));
         } catch (SecurityException e) {
             return ResponseEntity.status(403)
                 .body(new ApiResponse(false, e.getMessage(), null));

@@ -79,6 +79,8 @@ export interface EmployeeResponse {
   managerId: number | null
   managerName: string | null
   mustChangePassword?: boolean
+  active: boolean
+  deletedAt?: string | null
   createdAt: string
 }
 

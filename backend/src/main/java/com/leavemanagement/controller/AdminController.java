@@ -42,8 +42,9 @@ public class AdminController {
 
     @GetMapping("/employees")
     @Operation(summary = "Get all employees in the company")
-    public ResponseEntity<?> getAllEmployees(@CurrentUser Employee employee) {
-        List<EmployeeResponse> employees = adminService.getAllEmployees(companyId(employee));
+    public ResponseEntity<?> getAllEmployees(@CurrentUser Employee employee,
+                                              @RequestParam(defaultValue = "false") boolean includeDeleted) {
+        List<EmployeeResponse> employees = adminService.getAllEmployees(companyId(employee), includeDeleted);
         return ResponseEntity.ok(new ApiResponse(true, "Success", employees));
     }
 

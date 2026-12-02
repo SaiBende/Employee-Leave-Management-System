@@ -16,5 +16,7 @@ public class EmployeeResponse {
     private String companySlug;
     private Long managerId;
     private String managerName;
+    private boolean active;
+    private LocalDateTime deletedAt;
     private LocalDateTime createdAt;
 }

@@ -171,7 +171,7 @@ public class LeaveService {
             case ADMIN -> leaves = leaveRepository
                 .findByEmployeeCompanyIdOrderByCreatedAtDesc(companyId);
             case MANAGER -> {
-                List<Long> teamIds = employeeRepository.findByManagerId(employee.getId())
+                List<Long> teamIds = employeeRepository.findByManagerIdAndDeletedAtIsNull(employee.getId())
                     .stream().map(Employee::getId).toList();
                 List<Leave> own = leaveRepository.findByEmployeeIdOrderByCreatedAtDesc(employee.getId());
                 leaves = teamIds.isEmpty()
@@ -269,14 +269,14 @@ public class LeaveService {
             + " leave (" + leave.getStartDate() + " to " + leave.getEndDate() + ")";
         String targetId = String.valueOf(leave.getId());
         if (actor.getRole() == Role.MANAGER || actor.getRole() == Role.ADMIN) {
-            List<Employee> admins = employeeRepository.findByCompanyIdAndRole(companyId, Role.ADMIN)
+            List<Employee> admins = employeeRepository.findByCompanyIdAndRoleAndDeletedAtIsNull(companyId, Role.ADMIN)
                 .stream().filter(e -> !e.getId().equals(actor.getId())).toList();
             notificationService.notifyRecipients(companyId, admins, actor, "LEAVE_APPLIED", title, message, "LEAVE", targetId, "/admin/pending");
         } else if (actor.getManager() != null) {
             notificationService.notifyRecipient(companyId, actor.getManager().getId(), actor,
                 "LEAVE_APPLIED", title, message, "LEAVE", targetId, "/manager/pending");
         } else {
-            List<Employee> admins = employeeRepository.findByCompanyIdAndRole(companyId, Role.ADMIN);
+            List<Employee> admins = employeeRepository.findByCompanyIdAndRoleAndDeletedAtIsNull(companyId, Role.ADMIN);
             notificationService.notifyRecipients(companyId, admins, actor, "LEAVE_APPLIED", title, message, "LEAVE", targetId, "/admin/pending");
         }
     }
@@ -287,7 +287,7 @@ public class LeaveService {
         String message = actor.getName() + " cancelled " + leave.getLeaveType().name().toLowerCase()
             + " leave (" + leave.getStartDate() + " to " + leave.getEndDate() + ")";
         String targetId = String.valueOf(leave.getId());
-        List<Employee> admins = employeeRepository.findByCompanyIdAndRole(companyId, Role.ADMIN)
+        List<Employee> admins = employeeRepository.findByCompanyIdAndRoleAndDeletedAtIsNull(companyId, Role.ADMIN)
             .stream().filter(e -> !e.getId().equals(actor.getId())).toList();
         notificationService.notifyRecipients(companyId, admins, actor,
             wasApproved ? "LEAVE_CANCELLED_APPROVED" : "LEAVE_CANCELLED",
@@ -317,7 +317,7 @@ public class LeaveService {
         }
 
         if (actor.getRole() != Role.ADMIN) {
-            List<Employee> admins = employeeRepository.findByCompanyIdAndRole(companyId, Role.ADMIN)
+            List<Employee> admins = employeeRepository.findByCompanyIdAndRoleAndDeletedAtIsNull(companyId, Role.ADMIN)
                 .stream()
                 .filter(a -> !a.getId().equals(actor.getId()))
                 .filter(a -> !a.getId().equals(owner.getId()))

@@ -55,7 +55,7 @@ public class AdminService {
             leaveRepository.findByEmployeeCompanyIdOrderByCreatedAtDesc(companyId);
 
         return DashboardResponse.builder()
-            .totalEmployees(employeeRepository.countByCompanyId(companyId))
+            .totalEmployees(employeeRepository.countByCompanyIdAndDeletedAtIsNull(companyId))
             .totalLeaves(companyLeaves.size())
             .pendingApprovals(companyLeaves.stream().filter(l -> l.getStatus() == LeaveStatus.PENDING).count())
             .approvedLeaves(companyLeaves.stream().filter(l -> l.getStatus() == LeaveStatus.APPROVED).count())
@@ -68,8 +68,11 @@ public class AdminService {
     }
 
     @Transactional(readOnly = true)
-    public List<EmployeeResponse> getAllEmployees(Long companyId) {
-        return employeeRepository.findByCompanyIdOrderByNameAsc(companyId).stream()
+    public List<EmployeeResponse> getAllEmployees(Long companyId, boolean includeDeleted) {
+        List<Employee> employees = includeDeleted
+            ? employeeRepository.findByCompanyIdOrderByNameAsc(companyId)
+            : employeeRepository.findByCompanyIdAndDeletedAtIsNullOrderByNameAsc(companyId);
+        return employees.stream()
             .map(this::toEmployeeResponse)
             .toList();
     }
@@ -166,6 +169,8 @@ public class AdminService {
             .companySlug(emp.getCompany() != null ? emp.getCompany().getSlug() : null)
             .managerId(emp.getManager() != null ? emp.getManager().getId() : null)
             .managerName(emp.getManager() != null ? emp.getManager().getName() : null)
+            .active(!emp.isDeleted())
+            .deletedAt(emp.getDeletedAt())
             .createdAt(emp.getCreatedAt())
             .build();
     }

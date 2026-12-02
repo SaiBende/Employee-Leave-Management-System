@@ -19,6 +19,7 @@ public final class AuditAction {
     public static final String EMPLOYEE_UPDATED = "EMPLOYEE_UPDATED";
     public static final String EMPLOYEE_DELETED = "EMPLOYEE_DELETED";
     public static final String EMPLOYEE_DEACTIVATED = "EMPLOYEE_DEACTIVATED";
+    public static final String EMPLOYEE_REACTIVATED = "EMPLOYEE_REACTIVATED";
     public static final String DEPARTMENT_CREATED = "DEPARTMENT_CREATED";
     public static final String DEPARTMENT_DELETED = "DEPARTMENT_DELETED";
 

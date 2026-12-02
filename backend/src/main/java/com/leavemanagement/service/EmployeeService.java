@@ -37,13 +37,13 @@ public class EmployeeService {
 
     @Transactional(readOnly = true)
     public List<EmployeeResponse> getAllEmployees(Long companyId) {
-        return employeeRepository.findByCompanyIdOrderByNameAsc(companyId).stream()
+        return employeeRepository.findByCompanyIdAndDeletedAtIsNullOrderByNameAsc(companyId).stream()
             .map(this::toResponse).toList();
     }
 
     @Transactional(readOnly = true)
     public List<EmployeeResponse> getTeamMembers(Long managerId) {
-        return employeeRepository.findByManagerId(managerId).stream()
+        return employeeRepository.findByManagerIdAndDeletedAtIsNull(managerId).stream()
             .map(this::toResponse).toList();
     }
 
@@ -51,7 +51,7 @@ public class EmployeeService {
     public EmployeeResponse getEmployeeById(Long id, Employee currentUser) {
         Long companyId = requireCompanyId(currentUser);
 
-        Employee employee = employeeRepository.findByIdAndCompanyId(id, companyId)
+        Employee employee = employeeRepository.findByIdAndCompanyIdAndDeletedAtIsNull(id, companyId)
             .orElseThrow(() -> new IllegalArgumentException("Employee not found"));
 
         if (!employee.getId().equals(currentUser.getId())
@@ -86,7 +86,7 @@ public class EmployeeService {
             role = parseAssignableRole(request.getRole());
             if (request.getManagerId() != null && request.getManagerId() > 0) {
                 manager = employeeRepository
-                    .findByIdAndCompanyId(request.getManagerId(), companyId)
+                    .findByIdAndCompanyIdAndDeletedAtIsNull(request.getManagerId(), companyId)
                     .orElseThrow(() -> new IllegalArgumentException("Manager not found"));
                 if (manager.getRole() != Role.MANAGER) {
                     throw new IllegalArgumentException("Selected manager must have the MANAGER role");
@@ -119,7 +119,7 @@ public class EmployeeService {
             throw new SecurityException("Only admins can update employees");
         }
 
-        Employee employee = employeeRepository.findByIdAndCompanyId(id, companyId)
+        Employee employee = employeeRepository.findByIdAndCompanyIdAndDeletedAtIsNull(id, companyId)
             .orElseThrow(() -> new IllegalArgumentException("Employee not found"));
 
         boolean identityChanged = false;
@@ -173,7 +173,7 @@ public class EmployeeService {
                 employee.setManager(null);
             } else {
                 Employee manager = employeeRepository
-                    .findByIdAndCompanyId(request.getManagerId(), companyId)
+                    .findByIdAndCompanyIdAndDeletedAtIsNull(request.getManagerId(), companyId)
                     .orElseThrow(() -> new IllegalArgumentException("Manager not found"));
                 if (manager.getRole() != Role.MANAGER) {
                     throw new IllegalArgumentException("Selected manager must have the MANAGER role");
@@ -193,22 +193,41 @@ public class EmployeeService {
         Long companyId = requireCompanyId(currentUser);
 
         if (currentUser.getRole() != Role.ADMIN) {
-            throw new SecurityException("Only admins can delete employees");
+            throw new SecurityException("Only admins can deactivate employees");
+        }
+
+        Employee employee = employeeRepository.findByIdAndCompanyIdAndDeletedAtIsNull(id, companyId)
+            .orElseThrow(() -> new IllegalArgumentException("Employee not found"));
+
+        if (employee.getId().equals(currentUser.getId())) {
+            throw new IllegalArgumentException("You cannot deactivate your own account");
+        }
+        if (employee.getRole() == Role.ADMIN) {
+            throw new IllegalArgumentException("Company admin accounts cannot be deactivated here");
+        }
+
+        employee.softDelete();
+        employee = employeeRepository.save(employee);
+        return toResponse(employee);
+    }
+
+    public EmployeeResponse reactivateEmployee(Long id, Employee currentUser) {
+        Long companyId = requireCompanyId(currentUser);
+
+        if (currentUser.getRole() != Role.ADMIN) {
+            throw new SecurityException("Only admins can reactivate employees");
         }
 
         Employee employee = employeeRepository.findByIdAndCompanyId(id, companyId)
             .orElseThrow(() -> new IllegalArgumentException("Employee not found"));
 
-        if (employee.getId().equals(currentUser.getId())) {
-            throw new IllegalArgumentException("You cannot delete your own account");
-        }
-        if (employee.getRole() == Role.ADMIN) {
-            throw new IllegalArgumentException("Company admin accounts cannot be deleted here");
+        if (!employee.isDeleted()) {
+            throw new IllegalArgumentException("Employee is already active");
         }
 
-        EmployeeResponse response = toResponse(employee);
-        employeeRepository.delete(employee);
-        return response;
+        employee.restore();
+        employee = employeeRepository.save(employee);
+        return toResponse(employee);
     }
 
     public ResetPasswordResponse resetEmployeePassword(Long id, Employee currentUser) {
@@ -222,7 +241,7 @@ public class EmployeeService {
                 "Use Change Password for your own account");
         }
 
-        Employee employee = employeeRepository.findByIdAndCompanyId(id, companyId)
+        Employee employee = employeeRepository.findByIdAndCompanyIdAndDeletedAtIsNull(id, companyId)
             .orElseThrow(() -> new IllegalArgumentException("Employee not found"));
 
         if (employee.getRole() == Role.ADMIN) {
@@ -298,6 +317,8 @@ public class EmployeeService {
             .companySlug(emp.getCompany() != null ? emp.getCompany().getSlug() : null)
             .managerId(emp.getManager() != null ? emp.getManager().getId() : null)
             .managerName(emp.getManager() != null ? emp.getManager().getName() : null)
+            .active(!emp.isDeleted())
+            .deletedAt(emp.getDeletedAt())
             .createdAt(emp.getCreatedAt())
             .build();
     }

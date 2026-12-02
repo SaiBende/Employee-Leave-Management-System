@@ -87,6 +87,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     }
 
     private boolean isAccountUsable(Employee employee) {
+        if (employee.isDeleted()) {
+            return false;
+        }
         if (employee.getRole() == Role.SUPER_ADMIN) {
             return true;
         }

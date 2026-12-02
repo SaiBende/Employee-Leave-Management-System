@@ -34,11 +34,13 @@ public class RealtimeNotificationPublisher {
     }
 
     public void publishToRecipient(Long recipientId, NotificationResponse notification, long unreadCount) {
-        employeeRepository.findById(recipientId).ifPresent(employee -> publishToEmail(employee, notification, unreadCount));
+        employeeRepository.findById(recipientId)
+            .filter(employee -> !employee.isDeleted())
+            .ifPresent(employee -> publishToEmail(employee, notification, unreadCount));
     }
 
     public void publishToEmail(Employee employee, NotificationResponse notification, long unreadCount) {
-        if (employee == null || employee.getEmail() == null) return;
+        if (employee == null || employee.isDeleted() || employee.getEmail() == null) return;
         try {
             Map<String, Object> payload = Map.of(
                 "type", "NOTIFICATION_CREATED",
@@ -52,13 +54,15 @@ public class RealtimeNotificationPublisher {
     }
 
     public void publishUnreadCount(Long recipientId, long unreadCount) {
-        employeeRepository.findById(recipientId).ifPresent(employee -> {
-            try {
-                messagingTemplate.convertAndSendToUser(employee.getEmail(), "/queue/notifications",
-                    Map.of("type", "UNREAD_COUNT", "unreadCount", unreadCount));
-            } catch (Exception e) {
-                log.warn("Failed to publish unread count to {}", employee.getEmail(), e);
-            }
-        });
+        employeeRepository.findById(recipientId)
+            .filter(employee -> !employee.isDeleted())
+            .ifPresent(employee -> {
+                try {
+                    messagingTemplate.convertAndSendToUser(employee.getEmail(), "/queue/notifications",
+                        Map.of("type", "UNREAD_COUNT", "unreadCount", unreadCount));
+                } catch (Exception e) {
+                    log.warn("Failed to publish unread count to {}", employee.getEmail(), e);
+                }
+            });
     }
 }

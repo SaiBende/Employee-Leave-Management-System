@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import {
-  Users, Mail, Building2, Shield, Trash2, UserCog, KeyRound, Copy, X, CheckCircle2,
+  Users, Mail, Building2, Shield, UserX, UserCog, KeyRound, Copy, X, CheckCircle2, RotateCcw,
 } from 'lucide-react'
 import { useAdminEmployees, queryKeys } from '@/hooks/use-leaves'
 import { api } from '@/api/client'
@@ -11,20 +11,34 @@ import { toast } from 'sonner'
 import type { ApiResponse, EmployeeResponse, ResetPasswordResult } from '@/types'
 
 export default function AdminEmployees() {
-  const { data: res, isLoading } = useAdminEmployees()
+  const [showDeactivated, setShowDeactivated] = useState(false)
+  const { data: res, isLoading } = useAdminEmployees(showDeactivated)
   const employees = res?.data ?? []
   const queryClient = useQueryClient()
   const [resetResult, setResetResult] = useState<ResetPasswordResult | null>(null)
   const [resettingId, setResettingId] = useState<number | null>(null)
 
-  const handleDelete = async (id: number) => {
-    if (!confirm('Are you sure you want to delete this employee?')) return
+  const handleDeactivate = async (emp: EmployeeResponse) => {
+    if (!confirm(
+      `Deactivate ${emp.name}? They will lose access immediately, but their leave history and records will be kept.`,
+    )) return
     try {
-      await api.delete(`/employees/${id}`)
+      await api.delete(`/employees/${emp.id}`)
       queryClient.invalidateQueries({ queryKey: queryKeys.adminEmployees })
-      toast.success('Employee deleted successfully')
+      toast.success('Employee deactivated')
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to delete')
+      toast.error(err instanceof Error ? err.message : 'Failed to deactivate employee')
+    }
+  }
+
+  const handleReactivate = async (emp: EmployeeResponse) => {
+    if (!confirm(`Reactivate ${emp.name}? They will be able to sign in again.`)) return
+    try {
+      await api.post(`/employees/${emp.id}/reactivate`)
+      queryClient.invalidateQueries({ queryKey: queryKeys.adminEmployees })
+      toast.success('Employee reactivated')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to reactivate employee')
     }
   }
 
@@ -59,10 +73,16 @@ export default function AdminEmployees() {
     }
   }
 
-  const admins = employees.filter((e) => e.role === 'ADMIN')
-  const managers = employees.filter((e) => e.role === 'MANAGER')
-  const getReport = (managerId: number) => employees.filter((e) => e.managerId === managerId)
-  const unassigned = employees.filter((e) => e.role === 'EMPLOYEE' && !e.managerId)
+  const activeEmployees = employees.filter((e) => e.active !== false)
+  const deactivatedEmployees = employees.filter((e) => e.active === false)
+  const admins = activeEmployees.filter((e) => e.role === 'ADMIN')
+  const managers = activeEmployees.filter((e) => e.role === 'MANAGER')
+  const activeManagerIds = new Set(managers.map((m) => m.id))
+  const getReport = (managerId: number) =>
+    activeEmployees.filter((e) => e.managerId === managerId)
+  const unassigned = activeEmployees.filter(
+    (e) => e.role === 'EMPLOYEE' && (!e.managerId || !activeManagerIds.has(e.managerId)),
+  )
 
   if (isLoading) {
     return (
@@ -75,55 +95,83 @@ export default function AdminEmployees() {
     )
   }
 
-  const EmployeeRow = ({ emp, isManager }: { emp: typeof employees[0]; isManager?: boolean }) => (
-    <div className="flex items-center justify-between p-4 rounded-xl bg-secondary/30 border border-border/50 hover:bg-secondary/50 transition-all">
-      <div className="flex items-center gap-4">
-        <div className={isManager ? "h-10 w-10 rounded-full bg-purple-500/20 border border-purple-300 flex items-center justify-center text-purple-700 font-semibold shadow-sm" : "h-10 w-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-primary-foreground font-semibold shadow-md"}>
-          {emp.name?.charAt(0)?.toUpperCase()}
-        </div>
-        <div>
-          <p className="text-sm font-semibold text-foreground flex items-center gap-2">
-            {emp.name}
-            {isManager && <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-purple-100 text-purple-700"><UserCog className="h-3 w-3" /> Manager</span>}
-          </p>
-          <div className="flex items-center gap-3 mt-0.5 text-xs text-muted-foreground flex-wrap">
-            <span className="flex items-center gap-1"><Mail className="h-3 w-3" /> {emp.email}</span>
-            <span className="flex items-center gap-1"><Building2 className="h-3 w-3" /> {emp.department}</span>
-            {emp.managerName && <span className="flex items-center gap-1"><UserCog className="h-3 w-3" /> Reports to: {emp.managerName}</span>}
-            <span className="flex items-center gap-1"><Shield className="h-3 w-3" /> {emp.role}</span>
+  const EmployeeRow = ({ emp, isManager }: { emp: EmployeeResponse; isManager?: boolean }) => {
+    const deactivated = emp.active === false
+    return (
+      <div className={`flex items-center justify-between p-4 rounded-xl border transition-all ${deactivated
+        ? 'bg-secondary/20 border-dashed border-border opacity-75'
+        : 'bg-secondary/30 border-border/50 hover:bg-secondary/50'
+      }`}>
+        <div className="flex items-center gap-4">
+          <div className={deactivated
+            ? "h-10 w-10 rounded-full bg-muted text-muted-foreground flex items-center justify-center font-semibold shadow-sm"
+            : isManager
+              ? "h-10 w-10 rounded-full bg-purple-500/20 border border-purple-300 flex items-center justify-center text-purple-700 font-semibold shadow-sm"
+              : "h-10 w-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-primary-foreground font-semibold shadow-md"
+          }>
+            {emp.name?.charAt(0)?.toUpperCase()}
+          </div>
+          <div>
+            <p className="text-sm font-semibold text-foreground flex items-center gap-2 flex-wrap">
+              {emp.name}
+              {isManager && <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-purple-100 text-purple-700"><UserCog className="h-3 w-3" /> Manager</span>}
+              {deactivated && <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-muted text-muted-foreground"><UserX className="h-3 w-3" /> Deactivated</span>}
+            </p>
+            <div className="flex items-center gap-3 mt-0.5 text-xs text-muted-foreground flex-wrap">
+              <span className="flex items-center gap-1"><Mail className="h-3 w-3" /> {emp.email}</span>
+              <span className="flex items-center gap-1"><Building2 className="h-3 w-3" /> {emp.department ?? 'No department'}</span>
+              {emp.managerName && <span className="flex items-center gap-1"><UserCog className="h-3 w-3" /> Reports to: {emp.managerName}</span>}
+              <span className="flex items-center gap-1"><Shield className="h-3 w-3" /> {emp.role}</span>
+              {deactivated && emp.deletedAt && (
+                <span className="flex items-center gap-1">
+                  Deactivated {new Date(emp.deletedAt).toLocaleDateString()}
+                </span>
+              )}
+            </div>
           </div>
         </div>
-      </div>
-      <div className="flex items-center gap-2 shrink-0">
-        {emp.role !== 'ADMIN' && (
-          <>
+        <div className="flex items-center gap-2 shrink-0">
+          {deactivated ? (
             <Button
               variant="outline"
               size="sm"
-              className="text-amber-700 border-amber-300 hover:bg-amber-50"
-              onClick={() => handleResetPassword(emp)}
-              disabled={resettingId === emp.id}
-              title={`Reset password for ${emp.name}`}
+              className="text-emerald-700 border-emerald-300 hover:bg-emerald-50"
+              onClick={() => handleReactivate(emp)}
+              title={`Reactivate ${emp.name}`}
             >
-              <KeyRound className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline ml-1">
-                {resettingId === emp.id ? 'Resetting...' : 'Reset'}
-              </span>
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline ml-1">Restore</span>
             </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              className="text-destructive border-destructive/30 hover:text-destructive hover:bg-destructive/10 shrink-0"
-              onClick={() => handleDelete(emp.id)}
-              title={`Delete ${emp.name}`}
-            >
-              <Trash2 className="h-3.5 w-3.5" /> Delete
-            </Button>
-          </>
-        )}
+          ) : emp.role !== 'ADMIN' && (
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                className="text-amber-700 border-amber-300 hover:bg-amber-50"
+                onClick={() => handleResetPassword(emp)}
+                disabled={resettingId === emp.id}
+                title={`Reset password for ${emp.name}`}
+              >
+                <KeyRound className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline ml-1">
+                  {resettingId === emp.id ? 'Resetting...' : 'Reset'}
+                </span>
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="text-destructive border-destructive/30 hover:text-destructive hover:bg-destructive/10 shrink-0"
+                onClick={() => handleDeactivate(emp)}
+                title={`Deactivate ${emp.name}`}
+              >
+                <UserX className="h-3.5 w-3.5" /> Deactivate
+              </Button>
+            </>
+          )}
+        </div>
       </div>
-    </div>
-  )
+    )
+  }
 
   return (
     <div className="space-y-6">
@@ -178,11 +226,22 @@ export default function AdminEmployees() {
       <Card className="overflow-hidden">
         <div className="h-1 w-full bg-gradient-to-r from-amber-400/40 via-orange-500/40 to-red-500/40" />
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-3 flex-wrap">
             <CardTitle>Company directory</CardTitle>
-            <span className="text-xs text-muted-foreground bg-secondary px-3 py-1 rounded-full">
-              {employees.length} total &middot; {managers.length} managers &middot; {admins.length} admins
-            </span>
+            <div className="flex items-center gap-2 flex-wrap">
+              <Button
+                variant={showDeactivated ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => setShowDeactivated((visible) => !visible)}
+              >
+                <UserX className="h-3.5 w-3.5" />
+                {showDeactivated ? 'Hide deactivated' : 'Show deactivated'}
+              </Button>
+              <span className="text-xs text-muted-foreground bg-secondary px-3 py-1 rounded-full">
+                {activeEmployees.length} active &middot; {managers.length} managers &middot; {admins.length} admins
+                {showDeactivated && <> &middot; {deactivatedEmployees.length} deactivated</>}
+              </span>
+            </div>
           </div>
         </CardHeader>
         <CardContent>
@@ -193,41 +252,60 @@ export default function AdminEmployees() {
             </div>
           ) : (
             <div className="space-y-5">
-              {admins.length > 0 && (
-                <div className="space-y-2">
-                  <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest">
-                    Company admins ({admins.length})
-                  </p>
-                  <div className="space-y-2">
-                    {admins.map((admin) => <EmployeeRow key={admin.id} emp={admin} />)}
-                  </div>
-                </div>
+              {activeEmployees.length === 0 ? (
+                <p className="text-sm text-muted-foreground text-center py-6">
+                  No active employees
+                </p>
+              ) : (
+                <>
+                  {admins.length > 0 && (
+                    <div className="space-y-2">
+                      <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest">
+                        Company admins ({admins.length})
+                      </p>
+                      <div className="space-y-2">
+                        {admins.map((admin) => <EmployeeRow key={admin.id} emp={admin} />)}
+                      </div>
+                    </div>
+                  )}
+
+                  {managers.map((mgr) => {
+                    const reports = getReport(mgr.id)
+                    return (
+                      <div key={mgr.id} className="space-y-2">
+                        <EmployeeRow emp={mgr} isManager />
+                        {reports.length > 0 && (
+                          <div className="ml-8 space-y-2 border-l-2 border-border/60 pl-4">
+                            <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest">
+                              Team ({reports.length})
+                            </p>
+                            {reports.map((r) => <EmployeeRow key={r.id} emp={r} />)}
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })}
+
+                  {unassigned.length > 0 && (
+                    <div className="space-y-2 pt-2 border-t border-border/50">
+                      <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest">
+                        Employees without active manager ({unassigned.length})
+                      </p>
+                      <div className="space-y-2">
+                        {unassigned.map((e) => <EmployeeRow key={e.id} emp={e} />)}
+                      </div>
+                    </div>
+                  )}
+                </>
               )}
 
-              {managers.map((mgr) => {
-                const reports = getReport(mgr.id)
-                return (
-                  <div key={mgr.id} className="space-y-2">
-                    <EmployeeRow emp={mgr} isManager />
-                    {reports.length > 0 && (
-                      <div className="ml-8 space-y-2 border-l-2 border-border/60 pl-4">
-                        <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest">
-                          Team ({reports.length})
-                        </p>
-                        {reports.map((r) => <EmployeeRow key={r.id} emp={r} />)}
-                      </div>
-                    )}
-                  </div>
-                )
-              })}
-
-              {unassigned.length > 0 && (
-                <div className="space-y-2 pt-2 border-t border-border/50">
+              {showDeactivated && deactivatedEmployees.length > 0 && (
+                <div className="space-y-2 pt-4 border-t border-border/50">
                   <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest">
-                    Employees without manager ({unassigned.length})
+                    Deactivated employees ({deactivatedEmployees.length})
                   </p>
                   <div className="space-y-2">
-                    {unassigned.map((e) => <EmployeeRow key={e.id} emp={e} />)}
+                    {deactivatedEmployees.map((e) => <EmployeeRow key={e.id} emp={e} />)}
                   </div>
                 </div>
               )}

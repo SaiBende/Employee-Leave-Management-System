@@ -78,10 +78,10 @@ public class LeaveBalanceService {
         List<Long> employeeIds;
         if (currentUser.getRole() == Role.ADMIN) {
             employeeIds = employeeRepository
-                .findByCompanyIdOrderByNameAsc(requireCompanyId(currentUser))
+                .findByCompanyIdAndDeletedAtIsNullOrderByNameAsc(requireCompanyId(currentUser))
                 .stream().map(Employee::getId).toList();
         } else {
-            employeeIds = employeeRepository.findByManagerId(currentUser.getId())
+            employeeIds = employeeRepository.findByManagerIdAndDeletedAtIsNull(currentUser.getId())
                 .stream().map(Employee::getId).toList();
         }
         if (employeeIds.isEmpty()) return List.of();
@@ -92,7 +92,7 @@ public class LeaveBalanceService {
     public List<LeaveBalanceResponse> getAllBalances(Employee currentUser) {
         int year = java.time.Year.now().getValue();
         List<Long> allIds = employeeRepository
-            .findByCompanyIdOrderByNameAsc(requireCompanyId(currentUser))
+            .findByCompanyIdAndDeletedAtIsNullOrderByNameAsc(requireCompanyId(currentUser))
             .stream().map(Employee::getId).toList();
         if (allIds.isEmpty()) return List.of();
         return leaveBalanceRepository.findByEmployeeIdInAndYear(allIds, year)

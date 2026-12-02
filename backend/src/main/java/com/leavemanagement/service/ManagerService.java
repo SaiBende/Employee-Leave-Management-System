@@ -44,7 +44,7 @@ public class ManagerService {
                 .stream().map(this::toResponse).toList();
         }
 
-        List<Long> teamIds = employeeRepository.findByManagerId(actor.getId())
+        List<Long> teamIds = employeeRepository.findByManagerIdAndDeletedAtIsNull(actor.getId())
             .stream().map(Employee::getId).toList();
 
         if (teamIds.isEmpty()) {
@@ -157,7 +157,7 @@ public class ManagerService {
     }
 
     public List<EmployeeResponse> getMyEmployees(Employee manager) {
-        return employeeRepository.findByManagerId(manager.getId())
+        return employeeRepository.findByManagerIdAndDeletedAtIsNull(manager.getId())
             .stream().map(this::toEmployeeResponse).toList();
     }
 
@@ -200,6 +200,8 @@ public class ManagerService {
             .role(emp.getRole().name())
             .managerId(emp.getManager() != null ? emp.getManager().getId() : null)
             .managerName(emp.getManager() != null ? emp.getManager().getName() : null)
+            .active(!emp.isDeleted())
+            .deletedAt(emp.getDeletedAt())
             .createdAt(emp.getCreatedAt())
             .build();
     }

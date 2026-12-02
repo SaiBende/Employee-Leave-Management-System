@@ -28,6 +28,10 @@ public class CustomUserDetailsService implements UserDetailsService {
         return new User(
             employee.getEmail(),
             employee.getPassword(),
+            !employee.isDeleted(),
+            true,
+            true,
+            true,
             List.of(new SimpleGrantedAuthority("ROLE_" + employee.getRole().name()))
         );
     }

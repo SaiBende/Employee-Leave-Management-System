@@ -58,6 +58,14 @@ public class Employee {
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
+    /**
+     * Soft-delete marker. A non-null value means the employee is deactivated:
+     * their history is retained, but they cannot sign in or appear in active
+     * employee lists.
+     */
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
+
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();
@@ -78,5 +86,19 @@ public class Employee {
 
     public void bumpTokenVersion() {
         tokenVersion = tokenVersionValue() + 1;
+    }
+
+    public boolean isDeleted() {
+        return deletedAt != null;
+    }
+
+    public void softDelete() {
+        deletedAt = LocalDateTime.now();
+        bumpTokenVersion();
+    }
+
+    public void restore() {
+        deletedAt = null;
+        bumpTokenVersion();
     }
 }

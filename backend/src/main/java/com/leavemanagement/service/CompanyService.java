@@ -155,7 +155,7 @@ public class CompanyService {
         return PlatformDashboardResponse.builder()
             .totalCompanies(companyRepository.count())
             .activeCompanies(companyRepository.countByActiveTrue())
-            .totalEmployees(employeeRepository.countByRoleNot(Role.SUPER_ADMIN))
+            .totalEmployees(employeeRepository.countByRoleNotAndDeletedAtIsNull(Role.SUPER_ADMIN))
             .totalLeaves(leaveRepository.count())
             .build();
     }
@@ -203,7 +203,7 @@ public class CompanyService {
         Company company = companyRepository.findById(companyId)
             .orElseThrow(() -> new IllegalArgumentException("Company not found"));
         Employee admin = employeeRepository
-            .findFirstByCompanyIdAndRole(companyId, Role.ADMIN)
+            .findFirstByCompanyIdAndRoleAndDeletedAtIsNull(companyId, Role.ADMIN)
             .orElseThrow(() -> new IllegalStateException("Company has no admin account"));
 
         String temporaryPassword = PasswordGenerator.temporaryPassword();
@@ -223,7 +223,7 @@ public class CompanyService {
 
     private CompanyResponse toResponse(Company company) {
         Employee admin = employeeRepository
-            .findFirstByCompanyIdAndRole(company.getId(), Role.ADMIN)
+            .findFirstByCompanyIdAndRoleAndDeletedAtIsNull(company.getId(), Role.ADMIN)
             .orElse(null);
 
         return CompanyResponse.builder()
@@ -233,7 +233,7 @@ public class CompanyService {
             .active(company.isActive())
             .adminName(admin != null ? admin.getName() : null)
             .adminEmail(admin != null ? admin.getEmail() : null)
-            .employeeCount(employeeRepository.countByCompanyId(company.getId()))
+            .employeeCount(employeeRepository.countByCompanyIdAndDeletedAtIsNull(company.getId()))
             .departmentCount(departmentRepository.countByCompanyId(company.getId()))
             .createdAt(company.getCreatedAt())
             .build();

@@ -71,7 +71,7 @@ public class DashboardController {
                 .body(new ApiResponse(false, "Manager access required", null));
         }
 
-        List<Employee> team = employeeRepository.findByManagerId(employee.getId());
+        List<Employee> team = employeeRepository.findByManagerIdAndDeletedAtIsNull(employee.getId());
         List<Long> teamIds = team.stream().map(Employee::getId).toList();
 
         if (teamIds.isEmpty()) {

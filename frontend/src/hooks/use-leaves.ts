@@ -114,10 +114,12 @@ export function useAdminLeaves() {
   })
 }
 
-export function useAdminEmployees() {
+export function useAdminEmployees(includeDeleted = false) {
   return useQuery({
-    queryKey: queryKeys.adminEmployees,
-    queryFn: () => api.get<{ data: EmployeeResponse[] }>('/admin/employees'),
+    queryKey: [...queryKeys.adminEmployees, { includeDeleted }],
+    queryFn: () => api.get<{ data: EmployeeResponse[] }>(
+      `/admin/employees${includeDeleted ? '?includeDeleted=true' : ''}`,
+    ),
   })
 }
 
