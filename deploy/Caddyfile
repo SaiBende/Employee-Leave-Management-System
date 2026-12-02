@@ -25,7 +25,7 @@ ems.saibende.in {
 	encode zstd gzip
 	import security_headers
 
-	@backend path /api/*
+	@backend path /api/* /ws /ws/*
 	handle @backend {
 		reverse_proxy backend:8080 {
 			header_up X-Real-IP {remote_host}
