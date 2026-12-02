@@ -10,10 +10,19 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
+  // sockjs-client expects Node's `global` in some bundles; map it for browser builds.
+  define: {
+    global: 'globalThis',
+  },
   server: {
     port: 5173,
     proxy: {
       '/api': 'http://localhost:8080',
+      // ws:true is needed so Vite proxies WebSocket upgrade requests for /ws and SockJS transports.
+      '/ws': {
+        target: 'http://localhost:8080',
+        ws: true,
+      },
     },
   },
 })

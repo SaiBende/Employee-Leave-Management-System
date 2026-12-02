@@ -22,15 +22,18 @@ public class ManagerService {
     private final EmployeeRepository employeeRepository;
     private final LeaveBalanceRepository leaveBalanceRepository;
     private final LeaveCommentRepository commentRepository;
+    private final NotificationService notificationService;
 
     public ManagerService(LeaveRepository leaveRepository,
                           EmployeeRepository employeeRepository,
                           LeaveBalanceRepository leaveBalanceRepository,
-                          LeaveCommentRepository commentRepository) {
+                          LeaveCommentRepository commentRepository,
+                          NotificationService notificationService) {
         this.leaveRepository = leaveRepository;
         this.employeeRepository = employeeRepository;
         this.leaveBalanceRepository = leaveBalanceRepository;
         this.commentRepository = commentRepository;
+        this.notificationService = notificationService;
     }
 
     public List<LeaveResponse> getPendingLeaves(Employee actor) {
@@ -72,6 +75,7 @@ public class ManagerService {
 
         deductBalance(leave);
         addComment(leave, actor, "APPROVED" + (comment != null && !comment.isBlank() ? " - " + comment.trim() : ""));
+        notifyDecision(leave, actor, true, comment);
         return toResponse(leave);
     }
 
@@ -104,6 +108,7 @@ public class ManagerService {
         leave = leaveRepository.save(leave);
 
         addComment(leave, actor, "REJECTED" + (comments != null && !comments.isBlank() ? " - " + comments.trim() : ""));
+        notifyDecision(leave, actor, false, comments);
         return toResponse(leave);
     }
 
@@ -136,6 +141,19 @@ public class ManagerService {
             .author(author)
             .comment(comment)
             .build());
+    }
+
+    private void notifyDecision(Leave leave, Employee actor, boolean approved, String comment) {
+        Long companyId = requireCompanyId(actor);
+        String type = approved ? "LEAVE_APPROVED" : "LEAVE_REJECTED";
+        String title = approved ? "Leave request approved" : "Leave request rejected";
+        String msg = actor.getName() + (approved ? " approved " : " rejected ")
+            + "your " + leave.getLeaveType().name().toLowerCase() + " leave ("
+            + leave.getStartDate() + " to " + leave.getEndDate() + ")"
+            + (comment != null && !comment.isBlank() ? ": " + comment.trim() : "");
+        notificationService.notifyRecipient(companyId, leave.getEmployee().getId(), actor,
+            type, title, msg, "LEAVE", String.valueOf(leave.getId()),
+            "/employee/leaves/" + leave.getId());
     }
 
     public List<EmployeeResponse> getMyEmployees(Employee manager) {

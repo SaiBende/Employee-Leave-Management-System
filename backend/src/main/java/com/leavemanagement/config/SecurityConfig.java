@@ -99,9 +99,12 @@ public class SecurityConfig {
             })
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.POST, "/api/auth/change-password").authenticated()
+                .requestMatchers(HttpMethod.GET, "/api/auth/ws-token").authenticated()
                 .requestMatchers("/api/auth/**").permitAll()
                 .requestMatchers("/api/hello", "/api/health").permitAll()
                 .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                // WebSocket/SockJS handshake uses HTTP; STOMP CONNECT is authenticated by WebSocketAuthChannelInterceptor.
+                .requestMatchers("/ws/**").permitAll()
                 .requestMatchers("/api/platform/**").hasRole("SUPER_ADMIN")
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .requestMatchers("/api/manager/**").hasAnyRole("ADMIN", "MANAGER")
@@ -116,6 +119,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/employees").hasAnyRole("ADMIN", "MANAGER")
                 .requestMatchers(HttpMethod.PUT, "/api/employees/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.DELETE, "/api/employees/**").hasRole("ADMIN")
+                .requestMatchers("/api/notifications/**").hasAnyRole("SUPER_ADMIN", "ADMIN", "MANAGER", "EMPLOYEE")
                 .requestMatchers("/api/leaves/**").hasAnyRole("ADMIN", "MANAGER", "EMPLOYEE")
                 .requestMatchers("/api/dashboard/**").hasAnyRole("ADMIN", "MANAGER", "EMPLOYEE")
                 .anyRequest().authenticated()
@@ -131,6 +135,10 @@ public class SecurityConfig {
             return true;
         }
         String path = request.getRequestURI();
+        // SockJS/WebSocket transport uses HTTP requests under /ws/**; STOMP auth is handled separately.
+        if (path != null && (path.equals("/ws") || path.startsWith("/ws/"))) {
+            return true;
+        }
         return "POST".equals(request.getMethod())
             && ("/api/auth/login".equals(path)
                 || "/api/auth/setup".equals(path)

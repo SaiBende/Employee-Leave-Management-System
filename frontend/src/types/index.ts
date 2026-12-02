@@ -176,3 +176,18 @@ export interface SuperAdmin {
   email: string
   createdAt: string
 }
+
+export interface Notification {
+  id: number
+  type: string
+  title: string
+  message: string | null
+  targetType: string | null
+  targetId: string | null
+  actionUrl: string | null
+  actorId: number | null
+  actorName: string | null
+  read: boolean
+  readAt: string | null
+  createdAt: string
+}

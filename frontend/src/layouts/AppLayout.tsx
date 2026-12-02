@@ -3,6 +3,8 @@ import { useAuth } from '@/context/AuthContext'
 import { useTheme } from '@/context/ThemeContext'
 import { cn } from '@/lib/utils'
 import { loginPathForRole, roleLabel } from '@/lib/role-home'
+import NotificationBell from '@/components/NotificationBell'
+import { useNotificationSocket } from '@/hooks/use-notification-socket'
 import {
   LayoutDashboard, Users, LogOut, User, FileText, Clock,
   CalendarPlus, CalendarDays, ChevronLeft, Menu, CheckSquare, Building2, Coins, UserPlus,
@@ -57,6 +59,7 @@ export default function AppLayout() {
   const location = useLocation()
   const navigate = useNavigate()
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  useNotificationSocket() // connect WebSocket for instant notifications + sound
   const isSuperAdmin = user?.role === 'SUPER_ADMIN'
   const isAdmin = user?.role === 'ADMIN'
   const isManager = user?.role === 'MANAGER'
@@ -174,6 +177,7 @@ export default function AppLayout() {
             <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
           </div>
           <div className="flex items-center gap-2">
+            <NotificationBell />
             <button
               onClick={toggleTheme}
               className="inline-flex items-center gap-2 h-9 px-3 rounded-md text-sm font-medium text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
@@ -196,12 +200,13 @@ export default function AppLayout() {
           <button onClick={() => setSidebarOpen(true)} className="p-2 -ml-1 rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors">
             <Menu className="h-5 w-5" />
           </button>
-          <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
             <div className="h-7 w-7 rounded-md bg-primary flex items-center justify-center shrink-0">
               <FileText className="h-3.5 w-3.5 text-primary-foreground" />
             </div>
             <h1 className="font-semibold text-foreground text-sm truncate">{user?.companyName ?? 'LeaveFlow'}</h1>
           </div>
+          <NotificationBell />
         </header>
 
         <main className="flex-1 overflow-auto p-4 md:p-6 lg:p-8 bg-muted/20">

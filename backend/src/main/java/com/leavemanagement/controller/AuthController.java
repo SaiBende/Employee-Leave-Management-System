@@ -8,6 +8,7 @@ import com.leavemanagement.exception.TooManyRequestsException;
 import com.leavemanagement.security.AuthCookieService;
 import com.leavemanagement.security.ClientIp;
 import com.leavemanagement.security.CurrentUser;
+import com.leavemanagement.security.JwtService;
 import com.leavemanagement.service.AuditAction;
 import com.leavemanagement.service.AuditService;
 import com.leavemanagement.service.AuthResult;
@@ -40,19 +41,22 @@ public class AuthController {
     private final CsrfTokenRepository csrfTokenRepository;
     private final RateLimitService rateLimitService;
     private final AuditService auditService;
+    private final JwtService jwtService;
 
     public AuthController(AuthService authService,
                           CompanyService companyService,
                           AuthCookieService authCookieService,
                           CsrfTokenRepository csrfTokenRepository,
                           RateLimitService rateLimitService,
-                          AuditService auditService) {
+                          AuditService auditService,
+                          JwtService jwtService) {
         this.authService = authService;
         this.companyService = companyService;
         this.authCookieService = authCookieService;
         this.csrfTokenRepository = csrfTokenRepository;
         this.rateLimitService = rateLimitService;
         this.auditService = auditService;
+        this.jwtService = jwtService;
     }
 
     @GetMapping("/csrf")
@@ -130,6 +134,21 @@ public class AuthController {
             return ResponseEntity.badRequest()
                 .body(new ApiResponse(false, e.getMessage(), null));
         }
+    }
+
+    @GetMapping("/ws-token")
+    @Operation(summary = "Issue a token for authenticated WebSocket STOMP CONNECT")
+    public ResponseEntity<?> wsToken(@CurrentUser Employee employee) {
+        // The browser cannot attach custom headers during the WebSocket/SockJS HTTP handshake in all transports.
+        // We issue the existing JWT to authenticated JS, which sends it in STOMP CONNECT header 'Authorization'.
+        // WebSocketAuthChannelInterceptor validates it before the session is marked authenticated.
+        String token = jwtService.generateToken(
+            employee.getEmail(),
+            employee.getId(),
+            employee.getRole().name(),
+            employee.getCompany() != null ? employee.getCompany().getId() : null,
+            employee.tokenVersionValue());
+        return ResponseEntity.ok(new ApiResponse(true, "Success", java.util.Map.of("token", token)));
     }
 
     @PostMapping("/change-password")

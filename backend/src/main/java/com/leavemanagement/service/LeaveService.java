@@ -29,15 +29,18 @@ public class LeaveService {
     private final EmployeeRepository employeeRepository;
     private final LeaveCommentRepository commentRepository;
     private final LeaveBalanceRepository leaveBalanceRepository;
+    private final NotificationService notificationService;
 
     public LeaveService(LeaveRepository leaveRepository,
                         EmployeeRepository employeeRepository,
                         LeaveCommentRepository commentRepository,
-                        LeaveBalanceRepository leaveBalanceRepository) {
+                        LeaveBalanceRepository leaveBalanceRepository,
+                        NotificationService notificationService) {
         this.leaveRepository = leaveRepository;
         this.employeeRepository = employeeRepository;
         this.commentRepository = commentRepository;
         this.leaveBalanceRepository = leaveBalanceRepository;
+        this.notificationService = notificationService;
     }
 
     public LeaveResponse apply(LeaveRequest request, Employee employee) {
@@ -53,6 +56,7 @@ public class LeaveService {
             .build();
 
         leave = leaveRepository.save(leave);
+        notifyLeaveApplied(leave, employee);
         return toResponse(leave);
     }
 
@@ -125,6 +129,7 @@ public class LeaveService {
             restoreBalance(leave);
             addSystemComment(leave, "CANCELLED - cancelled by " + employee.getName(), employee);
         }
+        notifyLeaveCancelled(leave, employee, wasApproved);
 
         return new ApiResponse(true, "Leave cancelled successfully", toResponse(leave));
     }
@@ -220,6 +225,7 @@ public class LeaveService {
             .author(actor)
             .comment(comment.trim())
             .build());
+        notifyCommentAdded(leave, actor, comment.trim());
         return LeaveCommentResponse.from(saved);
     }
 
@@ -254,6 +260,72 @@ public class LeaveService {
     private List<LeaveCommentResponse> getComments(Long leaveId) {
         return commentRepository.findByLeaveIdOrderByCreatedAtAsc(leaveId)
             .stream().map(LeaveCommentResponse::from).toList();
+    }
+
+    private void notifyLeaveApplied(Leave leave, Employee actor) {
+        Long companyId = requireCompanyId(actor);
+        String title = "New leave request";
+        String message = actor.getName() + " requested " + leave.getLeaveType().name().toLowerCase()
+            + " leave (" + leave.getStartDate() + " to " + leave.getEndDate() + ")";
+        String targetId = String.valueOf(leave.getId());
+        if (actor.getRole() == Role.MANAGER || actor.getRole() == Role.ADMIN) {
+            List<Employee> admins = employeeRepository.findByCompanyIdAndRole(companyId, Role.ADMIN)
+                .stream().filter(e -> !e.getId().equals(actor.getId())).toList();
+            notificationService.notifyRecipients(companyId, admins, actor, "LEAVE_APPLIED", title, message, "LEAVE", targetId, "/admin/pending");
+        } else if (actor.getManager() != null) {
+            notificationService.notifyRecipient(companyId, actor.getManager().getId(), actor,
+                "LEAVE_APPLIED", title, message, "LEAVE", targetId, "/manager/pending");
+        } else {
+            List<Employee> admins = employeeRepository.findByCompanyIdAndRole(companyId, Role.ADMIN);
+            notificationService.notifyRecipients(companyId, admins, actor, "LEAVE_APPLIED", title, message, "LEAVE", targetId, "/admin/pending");
+        }
+    }
+
+    private void notifyLeaveCancelled(Leave leave, Employee actor, boolean wasApproved) {
+        Long companyId = requireCompanyId(actor);
+        String title = wasApproved ? "Approved leave cancelled" : "Leave request cancelled";
+        String message = actor.getName() + " cancelled " + leave.getLeaveType().name().toLowerCase()
+            + " leave (" + leave.getStartDate() + " to " + leave.getEndDate() + ")";
+        String targetId = String.valueOf(leave.getId());
+        List<Employee> admins = employeeRepository.findByCompanyIdAndRole(companyId, Role.ADMIN)
+            .stream().filter(e -> !e.getId().equals(actor.getId())).toList();
+        notificationService.notifyRecipients(companyId, admins, actor,
+            wasApproved ? "LEAVE_CANCELLED_APPROVED" : "LEAVE_CANCELLED",
+            title, message, "LEAVE", targetId, "/admin/leaves");
+        if (actor.getManager() != null && !actor.getManager().getId().equals(actor.getId())) {
+            notificationService.notifyRecipient(companyId, actor.getManager().getId(), actor,
+                wasApproved ? "LEAVE_CANCELLED_APPROVED" : "LEAVE_CANCELLED",
+                title, message, "LEAVE", targetId, "/manager/pending");
+        }
+    }
+
+    private void notifyCommentAdded(Leave leave, Employee actor, String comment) {
+        Long companyId = requireCompanyId(actor);
+        String title = "New comment on leave request";
+        String message = actor.getName() + " commented: " + comment;
+        String targetId = String.valueOf(leave.getId());
+
+        Employee owner = leave.getEmployee();
+        if (!owner.getId().equals(actor.getId())) {
+            notificationService.notifyRecipient(companyId, owner.getId(), actor,
+                "LEAVE_COMMENT", title, message, "LEAVE", targetId, "/employee/leaves/" + targetId);
+        }
+
+        if (owner.getManager() != null && !owner.getManager().getId().equals(actor.getId())) {
+            notificationService.notifyRecipient(companyId, owner.getManager().getId(), actor,
+                "LEAVE_COMMENT", title, message, "LEAVE", targetId, "/manager/pending");
+        }
+
+        if (actor.getRole() != Role.ADMIN) {
+            List<Employee> admins = employeeRepository.findByCompanyIdAndRole(companyId, Role.ADMIN)
+                .stream()
+                .filter(a -> !a.getId().equals(actor.getId()))
+                .filter(a -> !a.getId().equals(owner.getId()))
+                .filter(a -> owner.getManager() == null || !a.getId().equals(owner.getManager().getId()))
+                .toList();
+            notificationService.notifyRecipients(companyId, admins, actor,
+                "LEAVE_COMMENT", title, message, "LEAVE", targetId, "/admin/leaves");
+        }
     }
 
     private LeaveResponse toResponse(Leave leave) {

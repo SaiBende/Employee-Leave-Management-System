@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/api/client'
 import type { LeaveResponse, LeaveBalance, DashboardData, EmployeeResponse, Dept } from '@/types'
+import { notificationKeys } from '@/hooks/use-notifications'
 
 export const queryKeys = {
   leaves: ['leaves'] as const,
@@ -153,6 +154,7 @@ export function useApplyLeave() {
       queryClient.invalidateQueries({ queryKey: queryKeys.leaves })
       queryClient.invalidateQueries({ queryKey: queryKeys.leaveBalances })
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboardEmployee })
+      queryClient.invalidateQueries({ queryKey: notificationKeys.all })
     },
   })
 }
@@ -166,6 +168,7 @@ export function useCancelLeave() {
       queryClient.invalidateQueries({ queryKey: queryKeys.leaveBalances })
       queryClient.invalidateQueries({ queryKey: queryKeys.pendingLeaves })
       queryClient.invalidateQueries({ queryKey: queryKeys.adminLeaves })
+      queryClient.invalidateQueries({ queryKey: notificationKeys.all })
     },
   })
 }
@@ -182,6 +185,7 @@ export function useApproveLeave() {
       queryClient.invalidateQueries({ queryKey: queryKeys.leaveBalances })
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboardManager })
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboardAdmin })
+      queryClient.invalidateQueries({ queryKey: notificationKeys.all })
     },
   })
 }
@@ -197,6 +201,7 @@ export function useRejectLeave() {
       queryClient.invalidateQueries({ queryKey: queryKeys.leaves })
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboardManager })
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboardAdmin })
+      queryClient.invalidateQueries({ queryKey: notificationKeys.all })
     },
   })
 }
@@ -210,6 +215,7 @@ export function useAddComment() {
       queryClient.invalidateQueries({ queryKey: queryKeys.leaves })
       queryClient.invalidateQueries({ queryKey: queryKeys.adminLeaves })
       queryClient.invalidateQueries({ queryKey: queryKeys.pendingLeaves })
+      queryClient.invalidateQueries({ queryKey: notificationKeys.all })
     },
   })
 }
