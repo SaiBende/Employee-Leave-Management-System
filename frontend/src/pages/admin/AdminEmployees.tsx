@@ -59,6 +59,7 @@ export default function AdminEmployees() {
     }
   }
 
+  const admins = employees.filter((e) => e.role === 'ADMIN')
   const managers = employees.filter((e) => e.role === 'MANAGER')
   const getReport = (managerId: number) => employees.filter((e) => e.managerId === managerId)
   const unassigned = employees.filter((e) => e.role === 'EMPLOYEE' && !e.managerId)
@@ -94,28 +95,32 @@ export default function AdminEmployees() {
         </div>
       </div>
       <div className="flex items-center gap-2 shrink-0">
-        <Button
-          variant="outline"
-          size="sm"
-          className="text-amber-700 border-amber-300 hover:bg-amber-50"
-          onClick={() => handleResetPassword(emp)}
-          disabled={resettingId === emp.id}
-          title={`Reset password for ${emp.name}`}
-        >
-          <KeyRound className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline ml-1">
-            {resettingId === emp.id ? 'Resetting...' : 'Reset'}
-          </span>
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          className="text-destructive border-destructive/30 hover:text-destructive hover:bg-destructive/10 shrink-0"
-          onClick={() => handleDelete(emp.id)}
-          title={`Delete ${emp.name}`}
-        >
-          <Trash2 className="h-3.5 w-3.5" /> Delete
-        </Button>
+        {emp.role !== 'ADMIN' && (
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              className="text-amber-700 border-amber-300 hover:bg-amber-50"
+              onClick={() => handleResetPassword(emp)}
+              disabled={resettingId === emp.id}
+              title={`Reset password for ${emp.name}`}
+            >
+              <KeyRound className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline ml-1">
+                {resettingId === emp.id ? 'Resetting...' : 'Reset'}
+              </span>
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="text-destructive border-destructive/30 hover:text-destructive hover:bg-destructive/10 shrink-0"
+              onClick={() => handleDelete(emp.id)}
+              title={`Delete ${emp.name}`}
+            >
+              <Trash2 className="h-3.5 w-3.5" /> Delete
+            </Button>
+          </>
+        )}
       </div>
     </div>
   )
@@ -124,7 +129,7 @@ export default function AdminEmployees() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-foreground tracking-tight">Manage Employees</h1>
-        <p className="text-sm text-muted-foreground mt-1">View all managers, their team members, and who reports to whom</p>
+        <p className="text-sm text-muted-foreground mt-1">View all administrators, managers, employees, and reporting lines</p>
       </div>
 
       {resetResult && (
@@ -174,20 +179,31 @@ export default function AdminEmployees() {
         <div className="h-1 w-full bg-gradient-to-r from-amber-400/40 via-orange-500/40 to-red-500/40" />
         <CardHeader>
           <div className="flex items-center justify-between">
-            <CardTitle>Managers & Teams</CardTitle>
+            <CardTitle>Company directory</CardTitle>
             <span className="text-xs text-muted-foreground bg-secondary px-3 py-1 rounded-full">
-              {employees.length} employees &middot; {managers.length} managers
+              {employees.length} total &middot; {managers.length} managers &middot; {admins.length} admins
             </span>
           </div>
         </CardHeader>
         <CardContent>
-          {managers.length === 0 ? (
+          {employees.length === 0 ? (
             <div className="text-center py-12">
               <Users className="h-12 w-12 text-muted-foreground/30 mx-auto mb-3" />
               <p className="text-sm text-muted-foreground">No employees found</p>
             </div>
           ) : (
             <div className="space-y-5">
+              {admins.length > 0 && (
+                <div className="space-y-2">
+                  <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest">
+                    Company admins ({admins.length})
+                  </p>
+                  <div className="space-y-2">
+                    {admins.map((admin) => <EmployeeRow key={admin.id} emp={admin} />)}
+                  </div>
+                </div>
+              )}
+
               {managers.map((mgr) => {
                 const reports = getReport(mgr.id)
                 return (
